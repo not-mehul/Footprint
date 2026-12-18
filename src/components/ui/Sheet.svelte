@@ -63,7 +63,7 @@
     </div>
   </div>
   <div class="sheet-body">
-    {@render children()}
+    <div class="form-stack">{@render children()}</div>
   </div>
   {#if footer}<div class="sheet-foot btn-row">{@render footer()}</div>{/if}
 </dialog>

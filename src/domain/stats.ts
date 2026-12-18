@@ -92,6 +92,46 @@ class AltitudeSmoother {
 }
 
 /**
+ * Climb and descent from a run of heights: the one rule for activities and
+ * routes alike, so the same file always gives the same figure. Heights are
+ * smoothed, then a rise or fall only counts once it passes the threshold
+ * (hysteresis), which keeps GPS and DEM noise out of the total.
+ */
+export class ClimbCounter {
+  gain = 0;
+  loss = 0;
+  private smoother = new AltitudeSmoother();
+  private ref: number | null = null;
+
+  constructor(private readonly threshold = CLIMB_THRESHOLD.gps) {}
+
+  /** Folds in a raw height and returns the smoothed one. */
+  push(raw: number): number {
+    const alt = this.smoother.push(raw);
+    if (this.ref === null) {
+      this.ref = alt;
+      return alt;
+    }
+    const diff = alt - this.ref;
+    if (diff >= this.threshold) {
+      this.gain += diff;
+      this.ref = alt;
+    } else if (diff <= -this.threshold) {
+      this.loss -= diff;
+      this.ref = alt;
+    }
+    return alt;
+  }
+
+  /** A break in the line (a pause, the next track of a file): smoothing starts over; the count goes on. */
+  break(): void {
+    this.smoother.reset();
+  }
+}
+
+export const climbThreshold = (barometric: boolean) => (barometric ? CLIMB_THRESHOLD.barometric : CLIMB_THRESHOLD.gps);
+
+/**
  * Accumulates an activity's statistics as points arrive, in time order.
  * `splitUnit` is 1000 (km) or 1609.344 (mi).
  */
@@ -108,12 +148,11 @@ export class StatsAccumulator {
   private last: TrackPoint | null = null;
   private anchor: Anchor | null = null;
   private segment = -1;
-  private smoother = new AltitudeSmoother();
+  private climb: ClimbCounter;
   private filter: PositionFilter;
   private lastGood: TrackPoint | null = null;
   private rejected = 0;
   private altitude: number | null = null;
-  private climbRef: number | null = null;
   private maxAlt: number | null = null;
   private minAlt: number | null = null;
   /** Recent anchors: for current speed and grade. */
@@ -128,6 +167,7 @@ export class StatsAccumulator {
     readonly barometric = false,
   ) {
     this.filter = new PositionFilter(type === 'run' ? 4 : 2);
+    this.climb = new ClimbCounter(climbThreshold(barometric));
   }
 
   /** Adds the next point. Points out of order are ignored. */
@@ -138,7 +178,7 @@ export class StatsAccumulator {
       // A pause or a gap in recording: start fresh from here, without a line from the last point.
       this.segment = p.segment;
       this.anchor = null;
-      this.smoother.reset();
+      this.climb.break();
       this.filter.reset();
       this.lastGood = null;
       this.recent = [];
@@ -200,23 +240,12 @@ export class StatsAccumulator {
   }
 
   private addAltitude(raw: number): void {
-    const alt = this.smoother.push(raw);
+    const alt = this.climb.push(raw);
     this.altitude = alt;
+    this.gain = this.climb.gain;
+    this.loss = this.climb.loss;
     if (this.maxAlt === null || alt > this.maxAlt) this.maxAlt = alt;
     if (this.minAlt === null || alt < this.minAlt) this.minAlt = alt;
-    const threshold = this.barometric ? CLIMB_THRESHOLD.barometric : CLIMB_THRESHOLD.gps;
-    if (this.climbRef === null) {
-      this.climbRef = alt;
-      return;
-    }
-    const diff = alt - this.climbRef;
-    if (diff >= threshold) {
-      this.gain += diff;
-      this.climbRef = alt;
-    } else if (diff <= -threshold) {
-      this.loss -= diff;
-      this.climbRef = alt;
-    }
   }
 
   private trimRecent(now: number): void {
@@ -328,25 +357,23 @@ export function thinProfile(profile: readonly [number, number][], max = 400): [n
   return out.filter((p, i) => i === 0 || p !== out[i - 1]);
 }
 
-/** Gain and loss along a line with elevations, with the same hysteresis as a recording (for routes). */
-export function lineClimb(elevations: readonly (number | null | undefined)[], threshold = 3): { gain: number; loss: number } {
-  let gain = 0;
-  let loss = 0;
-  let ref: number | null = null;
-  for (const e of elevations) {
-    if (e === null || e === undefined || !Number.isFinite(e)) continue;
-    if (ref === null) {
-      ref = e;
-      continue;
-    }
-    const d = e - ref;
-    if (d >= threshold) {
-      gain += d;
-      ref = e;
-    } else if (d <= -threshold) {
-      loss -= d;
-      ref = e;
+/** Gain and loss along lines with heights (a route, a file's tracks), by the same rule as a recording. */
+export function linesClimb(lines: readonly (readonly (number | null | undefined)[])[], barometric = false): { gain: number; loss: number; hasHeights: boolean } {
+  const counter = new ClimbCounter(climbThreshold(barometric));
+  let hasHeights = false;
+  for (const heights of lines) {
+    counter.break();
+    for (const e of heights) {
+      if (e === null || e === undefined || !Number.isFinite(e)) continue;
+      hasHeights = true;
+      counter.push(e);
     }
   }
+  return { gain: counter.gain, loss: counter.loss, hasHeights };
+}
+
+/** Gain and loss along one line with heights. */
+export function lineClimb(elevations: readonly (number | null | undefined)[], barometric = false): { gain: number; loss: number } {
+  const { gain, loss } = linesClimb([elevations], barometric);
   return { gain, loss };
 }

@@ -6,7 +6,7 @@
   import { boundsOf, cumulativeDistances } from '../domain/geo';
   import { newId, type ActivityType, type PlannedRoute, type Waypoint } from '../domain/model';
   import { findTurns } from '../domain/navigation';
-  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes } from '../domain/units';
+  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, statLabel } from '../domain/units';
   import { ESTIMATED_TILE_BYTES } from '../domain/tiles';
   import { line } from '../map/geojson';
   import { exportRoute, quickStart, removeRoute, renameRoute, type ExportFormat } from '../state/actions';
@@ -17,8 +17,12 @@
   import { ui } from '../state/ui.svelte';
   import ElevationChart from './ElevationChart.svelte';
   import MapView from './map/MapView.svelte';
+  import ExportActions from './ui/ExportActions.svelte';
   import Icon from './ui/Icon.svelte';
   import Modal from './ui/Modal.svelte';
+  import ScreenHeader from './ui/ScreenHeader.svelte';
+  import StatGrid from './ui/StatGrid.svelte';
+  import StatTile from './ui/StatTile.svelte';
 
   let { id }: { id: string } = $props();
 
@@ -108,37 +112,26 @@
   }
 </script>
 
-<header class="screen-header">
-  <button type="button" class="btn-icon screen-header-back" aria-label="Back" onclick={() => ui.close()}><Icon name="chevronLeft" size={22} /></button>
-  <h1 class="screen-header-title">{route?.name ?? ''}</h1>
-  <div class="screen-header-actions">
+<ScreenHeader title={route?.name ?? ''} onback={() => ui.close()}>
+  {#snippet actions()}
     <button type="button" class="btn-icon" id="routeMore" aria-label="More" title="More" onclick={() => (menuOpen = true)}><Icon name="menu" size={20} /></button>
-  </div>
-</header>
+  {/snippet}
+</ScreenHeader>
 
 {#if route}
-  <main class="summary">
+  <main class="summary stack">
     <div class="summary-map">
       <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates) }} {pins} {fit} still onpinclick={openPin} />
     </div>
 
-    <div class="hairline-grid summary-stats is-three">
-      <div class="stat-tile">
-        <span class="t-stat hero-figure">{distanceValue(route.distanceMeters, units)}</span>
-        <span class="t-field-label">Distance, {distanceUnit(units)}</span>
-      </div>
-      <div class="stat-tile">
-        <span class="t-stat">+{elevationValue(route.elevationGainMeters, units)}</span>
-        <span class="t-field-label">Climb, {elevationUnit(units)}</span>
-      </div>
-      <div class="stat-tile">
-        <span class="t-stat">{turns}</span>
-        <span class="t-field-label">{turns === 1 ? 'Turn' : 'Turns'} alerted</span>
-      </div>
-    </div>
+    <StatGrid columns={3} label="Figures">
+      <StatTile label={statLabel('Distance', distanceUnit(units))} value={distanceValue(route.distanceMeters, units)} />
+      <StatTile label={statLabel('Climb', elevationUnit(units))} value={profile.length > 1 ? `+${elevationValue(route.elevationGainMeters, units)}` : '–'} />
+      <StatTile label={turns === 1 ? 'Turn' : 'Turns'} value={String(turns)} />
+    </StatGrid>
 
     {#if profile.length > 1}
-      <h2 class="t-section-label">Elevation</h2>
+      <h2 class="t-section-label section-label">Elevation</h2>
       <div class="panel chart-panel"><ElevationChart {profile} {units} label="Elevation along the route" /></div>
     {/if}
 
@@ -173,12 +166,7 @@
 
 {#if menuOpen && route}
   <Modal title={route.name} closeLabel="Close" onclose={() => (menuOpen = false)}>
-    <h3 class="t-section-label">Send</h3>
-    <div class="menu-tiles">
-      <button type="button" class="menu-tile" onclick={() => void exportAs('gpx', 'share')}><Icon name="share" size={20} />Share GPX</button>
-      <button type="button" class="menu-tile" onclick={() => void exportAs('gpx', 'save')}><Icon name="download" size={20} />Save GPX</button>
-      <button type="button" class="menu-tile" onclick={() => void exportAs('geojson', 'save')}><Icon name="file" size={20} />GeoJSON</button>
-    </div>
+    <ExportActions onexport={(f, how) => void exportAs(f, how)} />
     <ul class="menu-list">
       <li>
         <button type="button" class="menu-row" id="downloadCorridor" onclick={downloadCorridor}>

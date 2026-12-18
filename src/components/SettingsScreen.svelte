@@ -11,6 +11,7 @@
   import { ui } from '../state/ui.svelte';
   import BackupSection from './BackupSection.svelte';
   import Icon from './ui/Icon.svelte';
+  import ScreenHeader from './ui/ScreenHeader.svelte';
 
   const settings = $derived(app.settings);
   const THEMES: { id: ThemeSetting; label: string }[] = [
@@ -47,13 +48,10 @@
   }
 </script>
 
-<header class="screen-header">
-  <button type="button" class="btn-icon screen-header-back" id="settingsBack" aria-label="Back" onclick={() => ui.close()}><Icon name="chevronLeft" size={22} /></button>
-  <h1 class="screen-header-title">Settings</h1>
-</header>
+<ScreenHeader title="Settings" onback={() => ui.close()} backId="settingsBack" />
 
-<main class="settings" id="view-settings">
-  <h2 class="t-section-label">Appearance</h2>
+<main class="settings stack" id="view-settings">
+  <h2 class="t-section-label section-label">Appearance</h2>
   <div class="panel settings-group">
     <div class="settings-row">
       <span class="settings-row-text">
@@ -69,7 +67,7 @@
     <Switch id="switchHaptics" checked={settings.haptics} label="Haptics" hint="A tick on choices, a buzz for alerts on the trail." onchange={(v) => void app.set({ haptics: v })} />
   </div>
 
-  <h2 class="t-section-label">Recording</h2>
+  <h2 class="t-section-label section-label">Recording</h2>
   <div class="panel settings-group">
     <div class="settings-row">
       <span class="settings-row-text"><span class="settings-row-title">Units</span></span>
@@ -89,7 +87,7 @@
     <Switch id="switchScreenOn" checked={settings.keepScreenOn} label="Keep the screen on" hint="While the live screen is open. Recording carries on with it off either way." onchange={(v) => void app.set({ keepScreenOn: v })} />
   </div>
 
-  <h2 class="t-section-label">Following a route</h2>
+  <h2 class="t-section-label section-label">Following a route</h2>
   <div class="panel settings-group">
     <Switch id="switchOffRoute" checked={settings.offRouteAlerts} label="Off-route alerts" hint="A long double buzz when you stray, another when you’re back." onchange={(v) => void set({ offRouteAlerts: v })} />
     {#if settings.offRouteAlerts}
@@ -105,7 +103,7 @@
     <Switch id="switchSound" checked={settings.alertSound} label="Alert sound" hint="A tone with each alert, for when the phone is in a pack." onchange={(v) => void set({ alertSound: v })} />
   </div>
 
-  <h2 class="t-section-label">Map</h2>
+  <h2 class="t-section-label section-label">Map</h2>
   <div class="panel settings-group">
     <Switch checked={settings.contours} label="Contour lines" hint="Drawn from terrain tiles, closer together as you zoom in." onchange={(v) => void app.set({ contours: v })} />
     <Switch checked={settings.hillshade} label="Hill shading" onchange={(v) => void app.set({ hillshade: v })} />
@@ -120,7 +118,7 @@
   </div>
 
   {#if isNative()}
-    <h2 class="t-section-label">Health Connect</h2>
+    <h2 class="t-section-label section-label">Health Connect</h2>
     <div class="panel settings-group">
       {#if health && health.status !== 'available'}
         <p class="t-hint settings-note">{health.status === 'needs-update' ? 'Health Connect needs an update before Footprint can write to it.' : 'Health Connect isn’t on this phone.'}</p>
@@ -137,7 +135,7 @@
 
   <BackupSection />
 
-  <h2 class="t-section-label">About</h2>
+  <h2 class="t-section-label section-label">About</h2>
   <div class="panel settings-group">
     <div class="settings-row">
       <span class="settings-row-text"><span class="settings-row-title">Version</span></span>

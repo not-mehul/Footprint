@@ -1,0 +1,6 @@
+/* Hidden in the screenshot tests: what moves on its own. */
+.toast,
+.glow-layer,
+.idle-dock {
+  visibility: hidden !important;
+}

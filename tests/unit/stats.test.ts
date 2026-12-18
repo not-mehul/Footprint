@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeStats, lineClimb, StatsAccumulator, thinProfile } from '../../src/domain/stats';
+import { computeStats, lineClimb, linesClimb, StatsAccumulator, thinProfile } from '../../src/domain/stats';
 import { walk } from './fixtures';
 
 describe('stats', () => {
@@ -75,8 +75,24 @@ describe('stats', () => {
     expect(Math.max(...thin.map((p) => p[1]))).toBe(999);
   });
 
-  it('measures a route line with hysteresis', () => {
-    expect(lineClimb([100, 101, 100, 105, 110, 108, 103])).toEqual({ gain: 10, loss: 7 });
-    expect(lineClimb([null, 5, undefined, 20])).toEqual({ gain: 15, loss: 0 });
+  it('measures a route line with hysteresis, ignoring jitter', () => {
+    const flat = Array.from({ length: 200 }, (_, i) => 100 + (i % 2 ? 1.5 : -1.5));
+    expect(lineClimb(flat)).toEqual({ gain: 0, loss: 0 });
+    const up = Array.from({ length: 200 }, (_, i) => 100 + i);
+    expect(lineClimb(up).gain).toBeGreaterThan(190);
+    expect(lineClimb([null, undefined])).toEqual({ gain: 0, loss: 0 });
+    expect(linesClimb([[null, undefined]]).hasHeights).toBe(false);
+  });
+
+  it('gives a route and an activity from the same line the same climb', () => {
+    // A noisy climb and descent, as GPS heights in a GPX file come.
+    const noise = (i: number) => Math.sin(i * 1.7) * 2.5 + Math.cos(i * 0.31) * 1.2;
+    const up = walk({ speed: 1.2, seconds: 1800, everyMs: 5000, climbPerMeter: 0.12 });
+    const pts = up.map((p, i) => ({ ...p, altitudeMeters: (i < up.length / 2 ? p.altitudeMeters! : 2 * up[Math.floor(up.length / 2)]!.altitudeMeters! - p.altitudeMeters!) + noise(i) }));
+    const activity = computeStats(pts, 'hike').stats;
+    const route = linesClimb([pts.map((p) => p.altitudeMeters)]);
+    expect(activity.gain).toBeGreaterThan(100);
+    expect(route.gain).toBeCloseTo(activity.gain, 6);
+    expect(route.loss).toBeCloseTo(activity.loss, 6);
   });
 });

@@ -19,18 +19,11 @@
   gap: var(--space-2);
 }
 .plan-summary {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
 }
 .plan-summary .t-data-small {
   color: var(--text-dim);
-}
-.planner-bar {
-  position: sticky;
-  bottom: calc(var(--inset-bottom) + var(--space-3));
-  z-index: 5;
-}
-.planner .field {
-  margin-top: 0;
 }

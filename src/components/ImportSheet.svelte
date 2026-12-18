@@ -80,6 +80,7 @@
     </label>
 
     {#if timed && coords.length >= 2}
+      <div class="field">
       <span class="t-field-label" id="importAsLabel">Keep it as</span>
       <div class="choice-grid" role="group" aria-labelledby="importAsLabel">
         <button type="button" class="choice-card" aria-pressed={as === 'route'} onclick={() => (as = 'route')}>
@@ -93,8 +94,9 @@
           <span class="choice-card-text">Something done, with its time, pace and splits.</span>
         </button>
       </div>
+      </div>
       {#if as === 'activity'}
-        <div class="segmented full import-type" role="radiogroup" aria-label="Activity">
+        <div class="segmented full" role="radiogroup" aria-label="Activity">
           <button type="button" role="radio" aria-checked={type === 'run'} onclick={() => (type = 'run')}>Run</button>
           <button type="button" role="radio" aria-checked={type === 'hike'} onclick={() => (type = 'hike')}>Hike</button>
         </div>

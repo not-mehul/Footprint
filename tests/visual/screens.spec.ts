@@ -1,0 +1,103 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { open, walk } from '../e2e/helpers';
+
+// Every screen and overlay, in Dusk and Dawn: the first run, the live
+// screen and a pin, a summary and its menu, the lists, a route and its
+// menu, the import sheet, the planner, the offline section, framing an
+// area, and Settings. Activities and routes come from the same GPX file, so
+// their figures are fixed; what changes with the clock (dates, a running
+// timer) is masked.
+
+const HIDE = 'tests/visual/hide.css';
+const LOOP = fileURLToPath(new URL('../e2e/fixtures/loop.gpx', import.meta.url));
+
+function moving(page: Page): Locator[] {
+  return [page.locator('.eyebrow'), page.locator('.row-meta'), page.locator('[data-clock]'), page.locator('.timer-chip-time')];
+}
+
+async function snap(page: Page, name: string, opts: { fullPage?: boolean } = {}) {
+  await page.waitForTimeout(400);
+  await expect(page).toHaveScreenshot(`${name}.png`, { stylePath: HIDE, mask: moving(page), fullPage: opts.fullPage ?? false });
+}
+
+async function start(page: Page, context: Parameters<typeof open>[1], scheme: 'dark' | 'light') {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  await open(page, context);
+}
+
+async function importAs(page: Page, as: 'route' | 'activity') {
+  await page.click('#tab-routes');
+  await page.setInputFiles('#routeFile', LOOP);
+  if (as === 'activity') await page.getByRole('button', { name: /An activity/ }).click();
+  await page.click('#keepImport');
+  await expect(page.locator('h1.screen-header-title')).toHaveText('Cairn loop');
+}
+
+for (const scheme of ['dark', 'light'] as const) {
+  const name = (s: string) => `${scheme}-${s}`;
+
+  test(`first run, ${scheme}`, async ({ page, context }) => {
+    await start(page, context, scheme);
+    await snap(page, name('map'));
+    await page.click('#tab-activities');
+    await snap(page, name('activities-empty'));
+    await page.click('#tab-routes');
+    await snap(page, name('routes-empty'));
+    await page.click('#tab-maps');
+    await snap(page, name('offline-empty'));
+    await page.click('#openSettings');
+    await snap(page, name('settings'));
+  });
+
+  test(`recording, ${scheme}`, async ({ page, context }) => {
+    await start(page, context, scheme);
+    await page.click('#quickStart');
+    await expect(page.locator('#liveDistance')).toBeVisible();
+    await walk(page, context, 24);
+    await snap(page, name('live'));
+    await page.click('#dropPin');
+    await snap(page, name('pin-sheet'));
+  });
+
+  test(`an activity, ${scheme}`, async ({ page, context }) => {
+    await start(page, context, scheme);
+    await importAs(page, 'activity');
+    await snap(page, name('summary'));
+    await snap(page, name('summary-full'), { fullPage: true });
+    await page.click('#activityMore');
+    await snap(page, name('activity-menu'));
+    await page.keyboard.press('Escape');
+    await page.click('.screen-header-back');
+    await page.click('#tab-activities');
+    await snap(page, name('activities'));
+  });
+
+  test(`a route, ${scheme}`, async ({ page, context }) => {
+    await start(page, context, scheme);
+    await page.click('#tab-routes');
+    await page.setInputFiles('#routeFile', LOOP);
+    await snap(page, name('import-sheet'));
+    await page.click('#keepImport');
+    await expect(page.locator('h1.screen-header-title')).toHaveText('Cairn loop');
+    await snap(page, name('route'));
+    await page.click('#routeMore');
+    await snap(page, name('route-menu'));
+    await page.keyboard.press('Escape');
+    await page.click('.screen-header-back');
+    await snap(page, name('routes'));
+    await page.click('#addRoute');
+    await snap(page, name('route-choices'));
+    await page.click('#choosePlan');
+    await snap(page, name('planner'));
+  });
+
+  test(`offline maps, ${scheme}`, async ({ page, context }) => {
+    await start(page, context, scheme);
+    await page.click('#tab-maps');
+    await page.click('#addMap');
+    await snap(page, name('map-choices'));
+    await page.click('#chooseArea');
+    await snap(page, name('area'));
+  });
+}

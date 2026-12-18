@@ -12,7 +12,9 @@
   import { downloads, estimateArea, newRegion } from '../state/downloads.svelte';
   import { ui } from '../state/ui.svelte';
   import MapView, { type MapMove } from './map/MapView.svelte';
+  import ActionBar from './ui/ActionBar.svelte';
   import Icon from './ui/Icon.svelte';
+  import ScreenHeader from './ui/ScreenHeader.svelte';
 
   let view = $state.raw<MapMove | null>(null);
   let name = $state('');
@@ -45,10 +47,7 @@
   }
 </script>
 
-<header class="screen-header">
-  <button type="button" class="btn-icon screen-header-back" aria-label="Back" onclick={() => ui.close()}><Icon name="chevronLeft" size={22} /></button>
-  <h1 class="screen-header-title">Download an area</h1>
-</header>
+<ScreenHeader title="Download an area" onback={() => ui.close()} />
 
 <div class="planner">
   <div class="planner-map area-map">
@@ -62,11 +61,13 @@
     <input class="input" id="areaName" type="text" maxlength="80" placeholder="Cairngorms, say" bind:value={name} />
   </label>
 
-  <div class="action-bar planner-bar">
-    <div class="action-bar-summary plan-summary">
-      <span class="t-stat" id="areaSize">{estimate ? `≈ ${formatBytes(estimate.bytes)}` : '…'}</span>
-      <span class="t-data-small">{tooBig ? 'Too big: zoom in to frame less' : estimate ? `${estimate.tiles.toLocaleString()} tiles, with contours` : 'Move the map to frame it'}</span>
-    </div>
+  <ActionBar>
+    {#snippet summary()}
+      <div class="plan-summary">
+        <span class="t-stat" id="areaSize">{estimate ? `≈ ${formatBytes(estimate.bytes)}` : '…'}</span>
+        <span class="t-data-small">{tooBig ? 'Too big: zoom in to frame less' : estimate ? `${estimate.tiles.toLocaleString()} tiles, with contours` : 'Move the map to frame it'}</span>
+      </div>
+    {/snippet}
     <button type="button" class="btn btn-primary" id="downloadArea" disabled={!area || tooBig || starting} onclick={download}><Icon name="download" size={18} />Download</button>
-  </div>
+  </ActionBar>
 </div>

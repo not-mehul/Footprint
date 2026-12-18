@@ -111,7 +111,7 @@
   }
 </script>
 
-<h2 class="t-section-label">Your data</h2>
+<h2 class="t-section-label section-label">Your data</h2>
 <div class="panel settings-group" id="backupSection">
   {#if backup.native}
     <div class="settings-row">

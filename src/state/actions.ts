@@ -7,7 +7,7 @@ import { addPoints, deleteRoute, deleteSession, getRoute, getSession, putRoute, 
 import { fileName, hasTimes, ImportError, joinLines, parseTrackFile, routeToGeoJson, routeToGpx, sessionToGeoJson, sessionToGpx, type ImportResult } from '../domain/formats';
 import { lineLength, simplify } from '../domain/geo';
 import { newId, type ActivityType, type Coord, type PlannedRoute, type Session, type TrackPoint, type Waypoint } from '../domain/model';
-import { computeStats, lineClimb } from '../domain/stats';
+import { computeStats, lineClimb, linesClimb } from '../domain/stats';
 import { splitUnit } from '../domain/units';
 import { Footprint, isNative } from '../platform/native';
 import { MIME, saveFile, shareFile } from '../platform/output';
@@ -126,17 +126,24 @@ export async function saveActivityAsRoute(id: string): Promise<PlannedRoute | nu
   if (!session) return null;
   const points = await sessionPoints(id);
   const coords: Coord[] = points.filter((p) => p.accuracyMeters <= 35).map((p) => (p.altitudeMeters === null ? [p.longitude, p.latitude] : [p.longitude, p.latitude, p.altitudeMeters]));
-  const route = makeRoute(session.name, 'activity', simplify(coords, 3));
-  if (!route) return null;
+  const made = makeRoute(session.name, 'activity', simplify(coords, 3));
+  if (!made) return null;
+  // The activity's own climb, so the route kept from it shows the same figure.
+  const route: PlannedRoute = { ...made, elevationGainMeters: session.elevationGainMeters, elevationLossMeters: session.elevationLossMeters };
   await putRoute(route);
   await app.refresh();
   ui.notify(`Saved ${quote(route.name)} as a route.`, 'success', { label: 'Open', run: () => ui.open({ kind: 'route', id: route.id }) });
   return route;
 }
 
-export function makeRoute(name: string, source: PlannedRoute['source'], coordinates: Coord[], plan: PlannedRoute['plan'] = null): PlannedRoute | null {
+/**
+ * A route from its line. Climb is counted from `heights` when given (a file's
+ * tracks before the line is simplified, so a route and an activity from the
+ * same file agree), otherwise from the line itself.
+ */
+export function makeRoute(name: string, source: PlannedRoute['source'], coordinates: Coord[], plan: PlannedRoute['plan'] = null, heights?: readonly (readonly (number | undefined)[])[]): PlannedRoute | null {
   if (coordinates.length < 2) return null;
-  const climb = lineClimb(coordinates.map((c) => c[2]));
+  const climb = heights ? linesClimb(heights) : lineClimb(coordinates.map((c) => c[2]));
   const now = Date.now();
   return {
     id: newId(),
@@ -176,7 +183,8 @@ export const importHasTimes = hasTimes;
 export async function keepImport(result: ImportResult, as: 'route' | 'activity', name: string, type: ActivityType = 'hike'): Promise<string | null> {
   const now = Date.now();
   if (as === 'route') {
-    const route = makeRoute(name || result.name, result.format, simplify(joinLines(result.lines), 1));
+    const heights = result.lines.map((l) => l.coordinates.map((c) => c[2]));
+    const route = makeRoute(name || result.name, result.format, simplify(joinLines(result.lines), 1), null, heights);
     const routeId = route?.id ?? null;
     const pins: Waypoint[] = result.waypoints.map((w) => ({ ...w, id: newId(), sessionId: null, routeId, createdAt: now, updatedAt: now }));
     if (route) await putRoute(route, pins);

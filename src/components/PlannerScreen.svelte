@@ -17,7 +17,9 @@
   import { ui } from '../state/ui.svelte';
   import ElevationChart from './ElevationChart.svelte';
   import MapView from './map/MapView.svelte';
+  import ActionBar from './ui/ActionBar.svelte';
   import Icon from './ui/Icon.svelte';
+  import ScreenHeader from './ui/ScreenHeader.svelte';
   import Modal from './ui/Modal.svelte';
 
   let { routeId }: { routeId: string | null } = $props();
@@ -170,14 +172,12 @@
   }
 </script>
 
-<header class="screen-header">
-  <button type="button" class="btn-icon screen-header-back" aria-label="Back" onclick={() => ui.close()}><Icon name="chevronLeft" size={22} /></button>
-  <h1 class="screen-header-title">{editing ? `Edit ${editing.name}` : 'Plan a route'}</h1>
-  <div class="screen-header-actions">
+<ScreenHeader title={editing ? `Edit ${editing.name}` : 'Plan a route'} onback={() => ui.close()}>
+  {#snippet actions()}
     <button type="button" class="btn-icon" aria-label="Undo the last point" title="Undo" disabled={!legs.length || routing} onclick={undo}><Icon name="undo" size={20} /></button>
     <button type="button" class="btn-icon" aria-label="Clear the plan" title="Clear" disabled={!legs.length || routing} onclick={clear}><Icon name="trash" size={20} /></button>
-  </div>
-</header>
+  {/snippet}
+</ScreenHeader>
 
 <div class="planner">
   <div class="segmented full planner-mode" role="radiogroup" aria-label="How the next leg is drawn" use:fitSegments>
@@ -196,13 +196,15 @@
     <ElevationChart {profile} units={app.settings.units} label="Elevation along the plan" compact />
   {/if}
 
-  <div class="action-bar planner-bar">
-    <div class="action-bar-summary plan-summary">
-      <span class="t-stat" id="planDistance">{distanceValue(length, app.settings.units)} <span class="t-data-small">{distanceUnit(app.settings.units)}</span></span>
-      <span class="t-data-small">+{elevationValue(climb.gain, app.settings.units)} {elevationUnit(app.settings.units)} · {Math.max(0, legs.length)} {legs.length === 1 ? 'point' : 'points'}</span>
-    </div>
+  <ActionBar>
+    {#snippet summary()}
+      <div class="plan-summary">
+        <span class="t-stat" id="planDistance">{distanceValue(length, app.settings.units)} <span class="t-data-small">{distanceUnit(app.settings.units)}</span></span>
+        <span class="t-data-small">{heights.some((h) => h !== null) ? `+${elevationValue(climb.gain, app.settings.units)} ${elevationUnit(app.settings.units)}` : 'No heights yet'}</span>
+      </div>
+    {/snippet}
     <button type="button" class="btn btn-primary" id="savePlan" disabled={coords.length < 2 || routing} onclick={askName}><Icon name="save" size={18} />Save</button>
-  </div>
+  </ActionBar>
 </div>
 
 {#if naming}

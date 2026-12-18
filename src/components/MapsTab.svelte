@@ -97,7 +97,7 @@
   }
 </script>
 
-<div id="view-maps" role="tabpanel" aria-labelledby="tab-maps">
+<div id="view-maps" class="stack" role="tabpanel" aria-labelledby="tab-maps">
   {#if !regions.length && !packs.length}
     <div class="empty-state" id="mapsEmpty">
       <Icon name="cloudOff" />
@@ -108,7 +108,7 @@
   {/if}
 
   {#if regions.length}
-    <h2 class="t-section-label">Downloaded</h2>
+    <h2 class="t-section-label section-label">Downloaded</h2>
     <ul class="panel menu-list region-list">
       {#each regions as r (r.id)}
         {@const job = downloads.job(r.id)}
@@ -117,7 +117,7 @@
             <Icon name={r.routeId ? 'route' : 'squareDashed'} size={20} />
             <span class="menu-row-text">
               {r.name}
-              <span class="t-hint">
+              <span class="t-hint row-hint">
                 {#if job?.state === 'running'}Downloading…{:else if job?.state === 'offline'}Waiting for a signal{:else if r.remaining > 0}{r.remaining.toLocaleString()} tiles to go{:else}{formatBytes(r.bytes)} · {formatDay(r.createdAt)}{/if}
               </span>
             </span>
@@ -137,7 +137,7 @@
   {/if}
 
   {#if packs.length}
-    <h2 class="t-section-label">Map files</h2>
+    <h2 class="t-section-label section-label">Map files</h2>
     <div class="panel pack-list">
       {#each packs as p (p.id)}
         <div class="pack-row" data-id={p.id}>
@@ -149,7 +149,7 @@
   {/if}
   {#if adding}<WavyProgress label="Reading the map file" />{/if}
 
-  <h2 class="t-section-label">Kept from browsing</h2>
+  <h2 class="t-section-label section-label">Kept from browsing</h2>
   <div class="panel settings-group">
     <div class="settings-row">
       <span class="settings-row-icon"><Icon name="database" size={20} /></span>

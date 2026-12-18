@@ -68,9 +68,6 @@
     grid-column: auto;
   }
 }
-.stat-tile .t-stat {
-  font-variant-numeric: tabular-nums;
-}
 .stat-minor {
   font-size: 0.7em;
   color: var(--text-dim);

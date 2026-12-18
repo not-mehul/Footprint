@@ -49,11 +49,6 @@ ol {
   }
 }
 
-/* Battery Saver: no glows to draw. */
-.glow-layer.is-off {
-  display: none;
-}
-
 .site-header {
   display: flex;
   align-items: flex-start;
@@ -77,41 +72,100 @@ ol {
   gap: var(--space-3);
   margin-bottom: var(--space-5);
 }
-.screen-header {
-  margin-bottom: var(--space-5);
-}
 
-.panel {
-  margin-bottom: 1.25rem;
-}
-.t-section-label {
-  display: block;
-  margin: var(--space-6) 0 var(--space-3);
-}
-.t-section-label:first-child {
-  margin-top: 0;
-}
+/* ─── Layout, in Footprint's own names (style.md §6) ─────────────
+   dusk-dawn's controls bring no outer margins; these place them. */
 
-.btn .icon,
-.menu-tile .icon {
-  flex-shrink: 0;
-}
-.btn {
-  gap: var(--space-2);
-}
-
-.field {
+/* A screen's column: figures, panels and sections a field's gap apart. */
+.stack {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+/* A page section's label: a section's gap above it, close to what it heads. */
+.section-label {
+  display: block;
+  margin-top: var(--space-5);
+  margin-bottom: calc(-1 * var(--space-1));
+}
+.section-label:first-child {
+  margin-top: 0;
+}
+/* Fields, choices and a button row in a sheet or a form. */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ─── Figures (StatGrid, StatTile; style.md §8.15) ───────────── */
+.figures {
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+}
+.figures.cols-2 {
+  --cols: 2;
+}
+.figures.cols-4 {
+  --cols: 4;
+}
+@media (max-width: 380px) {
+  .figures.cols-4 {
+    --cols: 2;
+  }
+}
+.figure {
+  min-width: 0;
+}
+.figure.is-wide {
+  grid-column: 1 / -1;
+}
+.figure-value {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.figure.is-hero .figure-value {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+.figure.is-secondary {
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+}
+.figure.is-secondary .figure-value {
+  font-size: 1.25rem;
+}
+
+/* The docked action bar's buttons (ActionBar). */
+.dock-actions {
+  display: flex;
+  flex: 1;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  min-width: 0;
 }
-.btn-row {
-  margin-top: var(--space-5);
+.dock-actions > * {
+  flex: 1 1 0;
+  min-width: 0;
 }
-.choice-grid + .field,
-.choice-grid + .btn-row {
-  margin-top: var(--space-5);
+.dock-actions > .is-narrow,
+.dock-actions.is-trailing,
+.dock-actions.is-trailing > * {
+  flex: 0 0 auto;
+}
+
+/* A More menu's groups, and its export tiles across the whole width. */
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.export-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+.export-tiles.has-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .view-loading {
@@ -192,4 +246,10 @@ ol {
   .idle-step {
     animation: none;
   }
+}
+.figure .t-field-label {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

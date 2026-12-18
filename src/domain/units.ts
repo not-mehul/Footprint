@@ -47,9 +47,10 @@ export function formatDuration(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** "1 h 24 min", for lists. */
+/** "1 h 24 min", for lists; under a minute it reads as the clock does ("0:07"), never "0 min". */
 export function formatDurationWords(ms: number): string {
-  const minutes = Math.round(ms / 60_000);
+  if (ms < 60_000) return formatDuration(ms);
+  const minutes = Math.floor(ms / 60_000);
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -98,12 +99,34 @@ export function formatClock(t: number): string {
   return new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
+/** "640 KB", "1.0 MB", "2.31 GB": a unit changes up at 1000 of the one below, so there's never a four-digit "1011 KB". */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+  const kb = bytes / 1024;
+  const mb = kb / 1024;
+  const gb = mb / 1024;
+  if (bytes < 1000) return `${Math.round(bytes)} B`;
+  if (kb < 999.5) return `${Math.max(1, Math.round(kb))} KB`;
+  if (mb < 999.5) return `${mb.toFixed(1)} MB`;
+  return `${gb.toFixed(2)} GB`;
 }
+
+/** An elevation figure, or "–" when there are no heights to measure it from. */
+export function formatClimb(meters: number | null | undefined, units: Units): string {
+  if (meters === null || meters === undefined || !Number.isFinite(meters)) return '–';
+  return elevationValue(meters, units);
+}
+
+/** "+584 −127", or "–" with no heights (never "+0 −0"). */
+export function signedClimb(gain: number, loss: number, hasHeights: boolean, units: Units): string {
+  if (!hasHeights) return '–';
+  return `+${elevationValue(gain, units)} −${elevationValue(loss, units)}`;
+}
+
+/** One label style for every figure: "Distance · km", "Pace · min/km", or just "Moving". */
+export const statLabel = (name: string, unit?: string) => (unit ? `${name} · ${unit}` : name);
+
+/** The unit pace is read in, for labels: "min/km". */
+export const paceLabel = (units: Units) => (units === 'metric' ? 'min/km' : 'min/mi');
 
 /** Monday 00:00 of the week `t` falls in, local time. */
 export function weekStart(t = Date.now()): number {

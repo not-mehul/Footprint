@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatElevation, formatGrade, formatPace, shortDistance, distanceValue } from '../../src/domain/units';
+import { formatBytes, formatClimb, formatDuration, formatDurationWords, formatElevation, formatGrade, formatPace, shortDistance, distanceValue, signedClimb, statLabel } from '../../src/domain/units';
 import { countTiles, latToTileY, lonToTileX, tileBounds, tilesAlongRoute } from '../../src/domain/tiles';
 import { lRoute } from './fixtures';
 
@@ -35,5 +35,34 @@ describe('tiles', () => {
     expect(corridor.length).toBeGreaterThan(0);
     expect(corridor.length).toBeLessThanOrEqual(box);
     expect(new Set(corridor.map((t) => `${t.z}/${t.x}/${t.y}`)).size).toBe(corridor.length);
+  });
+});
+
+describe('display formatting', () => {
+  it('never shows "+0 −0" for a line with no heights', () => {
+    expect(signedClimb(0, 0, false, 'metric')).toBe('–');
+    expect(signedClimb(13, 127, true, 'metric')).toBe('+13 −127');
+    expect(formatClimb(null, 'metric')).toBe('–');
+    expect(formatClimb(584.4, 'metric')).toBe('584');
+  });
+
+  it('never reads a short activity as "0 min"', () => {
+    expect(formatDurationWords(7000)).toBe('0:07');
+    expect(formatDurationWords(0)).toBe('0:00');
+    expect(formatDurationWords(89_000)).toBe('1 min');
+    expect(formatDurationWords(84 * 60_000)).toBe('1 h 24 min');
+  });
+
+  it('changes byte units up at 1000', () => {
+    expect(formatBytes(1011 * 1024)).toBe('1.0 MB');
+    expect(formatBytes(640 * 1024)).toBe('640 KB');
+    expect(formatBytes(999)).toBe('999 B');
+    expect(formatBytes(1000)).toBe('1 KB');
+    expect(formatBytes(2.5 * 1024 ** 3)).toBe('2.50 GB');
+  });
+
+  it('labels every figure the same way', () => {
+    expect(statLabel('Distance', 'km')).toBe('Distance · km');
+    expect(statLabel('Moving')).toBe('Moving');
   });
 });

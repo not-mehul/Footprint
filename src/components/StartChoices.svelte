@@ -39,10 +39,10 @@
   </div>
 
   {#if app.routes.length}
-    <h3 class="t-section-label start-follow">Follow a route</h3>
+    <h3 class="t-section-label">Follow a route</h3>
     <ul class="menu-list start-routes" role="radiogroup" aria-label="Route to follow">
       <li>
-        <button type="button" class="menu-row" role="radio" aria-checked={routeId === null} onclick={() => (routeId = null)}>
+        <button type="button" class="menu-row choice-row" role="radio" aria-checked={routeId === null} onclick={() => (routeId = null)}>
           <Icon name="footprints" size={20} />
           <span class="menu-row-text">No route, just record</span>
           {#if routeId === null}<Icon name="check" size={18} />{/if}
@@ -50,7 +50,7 @@
       </li>
       {#each app.routes.slice(0, 8) as r (r.id)}
         <li>
-          <button type="button" class="menu-row" role="radio" aria-checked={routeId === r.id} onclick={() => (routeId = r.id)}>
+          <button type="button" class="menu-row choice-row" role="radio" aria-checked={routeId === r.id} onclick={() => (routeId = r.id)}>
             <Icon name="route" size={20} />
             <span class="menu-row-text">{r.name}</span>
             <span class="menu-row-value">{formatDistance(r.distanceMeters, app.settings.units)}</span>

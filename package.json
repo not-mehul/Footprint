@@ -12,7 +12,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "lint": "eslint . && dusk-dawn colours",
+    "lint": "eslint . && dusk-dawn colours && node scripts/check-classes.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "dusk-dawn check && npm run lint && npm run typecheck && npm test",
@@ -21,7 +21,9 @@
     "android": "npm run sync && cap open android",
     "android:run": "npm run sync && cap run android",
     "android:apk": "npm run sync && cd android && ./gradlew assembleDebug",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "test:visual": "vite build && playwright test -c playwright.visual.config.ts",
+    "test:visual:update": "vite build && playwright test -c playwright.visual.config.ts --update-snapshots"
   },
   "license": "MIT",
   "author": "Mehul Sen",

@@ -68,11 +68,14 @@
 {#snippet routesIcon()}<Icon name="route" size={22} />{/snippet}
 {#snippet offlineIcon()}<Icon name="layers" size={22} />{/snippet}
 
-<div class="glow-layer" aria-hidden="true" class:is-off={app.settings.batterySaver}>
-  <div class="glow glow-1"></div>
-  <div class="glow glow-2"></div>
-  <div class="glow glow-3"></div>
-</div>
+<!-- Battery Saver: no glows to draw. -->
+{#if !app.settings.batterySaver}
+  <div class="glow-layer" aria-hidden="true">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="glow glow-3"></div>
+  </div>
+{/if}
 
 <div class="container dd-screen" class:is-full={screen?.kind === 'live' || screen?.kind === 'planner' || screen?.kind === 'area' || (!screen && ui.tab === 'map')}>
   {#if app.status === 'loading'}
