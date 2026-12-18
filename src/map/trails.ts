@@ -1,0 +1,107 @@
+// ============================================================
+// Snap-to-trail for the planner. Offline first: the paths and tracks in
+// the map's own z14 tiles (cached, downloaded or from a map file) are
+// made into a network and searched (domain/router.ts). Only with
+// "Online routing" switched on in Settings, and only when the phone is
+// online, is brouter.de asked instead, sending the two points and
+// nothing else.
+// ============================================================
+
+import { VectorTile } from '@mapbox/vector-tile';
+import { PbfReader } from 'pbf';
+import { boundsOf, distance, type Bounds } from '../domain/geo';
+import type { Coord } from '../domain/model';
+import { buildGraph, clipLine, routeBetween, wayCost, type WayLine } from '../domain/router';
+import { tileRange } from '../domain/tiles';
+import { getResource, online, VECTOR_MAX_ZOOM } from './tilecache';
+
+/** The most tiles one leg reads (about 12 km square at mid latitudes). */
+const MAX_TILES = 36;
+const BROUTER = 'https://brouter.de/brouter';
+
+export type LegResult = { coordinates: Coord[]; via: 'offline' | 'online' } | { coordinates: null; reason: 'no-trail' | 'too-far' | 'no-map' };
+
+const decoded = new Map<string, WayLine[]>();
+
+async function tileWays(x: number, y: number, signal?: AbortSignal): Promise<WayLine[] | null> {
+  const z = VECTOR_MAX_ZOOM;
+  const key = `${z}/${x}/${y}`;
+  const held = decoded.get(key);
+  if (held) return held;
+  const data = await getResource(`omt/${key}`, { signal });
+  if (!data || data.byteLength === 0) return null;
+  const ways: WayLine[] = [];
+  try {
+    const tile = new VectorTile(new PbfReader(new Uint8Array(data)));
+    const layer = tile.layers.transportation;
+    for (let i = 0; layer && i < layer.length; i++) {
+      const f = layer.feature(i);
+      if (f.type !== 2) continue;
+      const cost = wayCost(f.properties.class, f.properties.subclass);
+      if (cost === null) continue;
+      // Cut at the tile's own edge, not its buffer, so a way crossing into
+      // the next tile ends where that tile's piece begins and the two join.
+      for (const ring of f.loadGeometry()) {
+        for (const part of clipLine(ring.map((pt) => [pt.x, pt.y] as [number, number]), f.extent)) {
+          if (part.length >= 2) ways.push({ coords: part.map(([px, py]) => toLonLat(x, y, z, px / f.extent, py / f.extent)), cost });
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+  decoded.set(key, ways);
+  // A small memory: the planner works in one place at a time.
+  if (decoded.size > 96) decoded.delete(decoded.keys().next().value!);
+  return ways;
+}
+
+/** A point in a tile (0..1 across and down) as [lon, lat]. */
+function toLonLat(x: number, y: number, z: number, fx: number, fy: number): [number, number] {
+  const n = 2 ** z;
+  const lon = ((x + fx) / n) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + fy)) / n))) * 180) / Math.PI;
+  return [lon, lat];
+}
+
+/** The trail between two points, offline from the map's tiles, or from BRouter when allowed. */
+export async function trailLeg(from: [number, number], to: [number, number], opts: { onlineRouting: boolean; signal?: AbortSignal }): Promise<LegResult> {
+  if (opts.onlineRouting && online()) {
+    const routed = await brouter(from, to, opts.signal).catch(() => null);
+    if (routed) return { coordinates: routed, via: 'online' };
+  }
+  const span = distance(from[1], from[0], to[1], to[0]);
+  const margin = Math.max(0.004, (span / 111_000) * 0.35);
+  const b = boundsOf([from, to])!;
+  const area: Bounds = [b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin];
+  const r = tileRange(area, VECTOR_MAX_ZOOM);
+  const count = (r.maxX - r.minX + 1) * (r.maxY - r.minY + 1);
+  if (count > MAX_TILES) return { coordinates: null, reason: 'too-far' };
+  const lines: WayLine[] = [];
+  let found = 0;
+  const jobs: Promise<void>[] = [];
+  for (let x = r.minX; x <= r.maxX; x++)
+    for (let y = r.minY; y <= r.maxY; y++)
+      jobs.push(
+        tileWays(x, y, opts.signal).then((ways) => {
+          if (!ways) return;
+          found++;
+          for (const w of ways) lines.push(w);
+        }),
+      );
+  await Promise.all(jobs);
+  if (!found) return { coordinates: null, reason: 'no-map' };
+  const path = routeBetween(buildGraph(lines), from, to);
+  return path ? { coordinates: path, via: 'offline' } : { coordinates: null, reason: 'no-trail' };
+}
+
+async function brouter(from: [number, number], to: [number, number], signal?: AbortSignal): Promise<Coord[] | null> {
+  const url = `${BROUTER}?lonlats=${from[0].toFixed(6)},${from[1].toFixed(6)}|${to[0].toFixed(6)},${to[1].toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
+  const timeout = AbortSignal.timeout(12_000);
+  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { features?: { geometry?: { type: string; coordinates: number[][] } }[] };
+  const geom = json.features?.[0]?.geometry;
+  if (geom?.type !== 'LineString' || geom.coordinates.length < 2) return null;
+  return geom.coordinates.map((c) => (Number.isFinite(c[2]) ? [c[0]!, c[1]!, c[2]!] : [c[0]!, c[1]!]));
+}

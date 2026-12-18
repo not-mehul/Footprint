@@ -1,0 +1,36 @@
+/* ─── The planner and the area picker ─────────────────────────── */
+
+.planner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.planner-map {
+  height: 52dvh;
+  min-height: 18rem;
+}
+.area-map {
+  height: 58dvh;
+}
+.planner-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.plan-summary {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.plan-summary .t-data-small {
+  color: var(--text-dim);
+}
+.planner-bar {
+  position: sticky;
+  bottom: calc(var(--inset-bottom) + var(--space-3));
+  z-index: 5;
+}
+.planner .field {
+  margin-top: 0;
+}

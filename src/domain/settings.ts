@@ -1,0 +1,97 @@
+// ============================================================
+// The person's choices, with their defaults. Kept in the database's
+// settings row (src/db); the theme is mirrored to localStorage so the
+// first paint has it (index.html).
+// ============================================================
+
+import type { ActivityType } from './model';
+import type { Units } from './units';
+
+export type ThemeSetting = 'system' | 'dark' | 'light';
+export type AutoBackup = 'daily' | 'weekly' | 'monthly' | 'off';
+
+export interface Settings {
+  theme: ThemeSetting;
+  haptics: boolean;
+  units: Units;
+  /** What Quick Start records: the last profile chosen. */
+  lastActivityType: ActivityType;
+  /** Adaptive GPS, stopping the GPS when still, the map drawn less often. */
+  batterySaver: boolean;
+  /** Keep the screen on while the live screen is open. */
+  keepScreenOn: boolean;
+  offRouteAlerts: boolean;
+  offRouteThresholdM: number;
+  turnAlerts: boolean;
+  /** Spoken or beeped alerts besides the vibration. */
+  alertSound: boolean;
+  contours: boolean;
+  hillshade: boolean;
+  terrain3d: boolean;
+  /** Keep the tiles the map loads, for offline use later. */
+  autoCache: boolean;
+  /** Ask brouter.de for snap-to-trail routes when the phone is online. */
+  onlineRouting: boolean;
+  /** Send every finished activity to Health Connect. */
+  healthConnectAuto: boolean;
+  autoBackup: AutoBackup;
+  backupFolder: { uri: string; name: string } | null;
+  lastBackupAt: string | null;
+  deviceId: string;
+  /** The map's last view, to open where it was left. */
+  lastView: { center: [number, number]; zoom: number } | null;
+  /** Activities list filter, remembered (style.md §14). */
+  activityFilter: 'all' | ActivityType;
+  /** Shown the location explainer once. */
+  onboarded: boolean;
+}
+
+export function defaultSettings(deviceId: string): Settings {
+  return {
+    theme: 'system',
+    haptics: true,
+    units: guessUnits(),
+    lastActivityType: 'run',
+    batterySaver: false,
+    keepScreenOn: false,
+    offRouteAlerts: true,
+    offRouteThresholdM: 40,
+    turnAlerts: true,
+    alertSound: true,
+    contours: true,
+    hillshade: true,
+    terrain3d: false,
+    autoCache: true,
+    onlineRouting: false,
+    healthConnectAuto: false,
+    autoBackup: 'off',
+    backupFolder: null,
+    lastBackupAt: null,
+    deviceId,
+    lastView: null,
+    activityFilter: 'all',
+    onboarded: false,
+  };
+}
+
+/** Miles in the US, Liberia and Myanmar (and the UK's roads, but its runners use kilometres). */
+function guessUnits(): Units {
+  const lang = globalThis.navigator?.language ?? 'en-GB';
+  return /-(US|LR|MM)\b/i.test(lang) ? 'imperial' : 'metric';
+}
+
+/** Fills in anything a stored row from an older version lacks. */
+export function withDefaults(stored: Partial<Settings> | undefined, deviceId: string): Settings {
+  return { ...defaultSettings(stored?.deviceId ?? deviceId), ...(stored ?? {}) };
+}
+
+export const OFF_ROUTE_MIN_M = 20;
+export const OFF_ROUTE_MAX_M = 150;
+
+/** Whether an automatic backup is due (Daily · Weekly · Monthly · Off). */
+export function isBackupDue(mode: AutoBackup, last: string | null, now = Date.now()): boolean {
+  if (mode === 'off') return false;
+  if (!last) return true;
+  const days = { daily: 1, weekly: 7, monthly: 30 }[mode];
+  return now - Date.parse(last) >= days * 86_400_000 - 3_600_000;
+}

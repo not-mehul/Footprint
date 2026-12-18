@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <!-- Master icon. #backdrop and #frame are the tile shared by the Dusk & Dawn
+       apps; #mark is Footprint's: two steps on a dotted trail that climbs
+       away to the top right. The adaptive icon (android/…/drawable) uses
+       #mark alone over the backdrop colour. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A1612"/>
+      <stop offset="1" stop-color="#0C0A08"/>
+    </linearGradient>
+  </defs>
+  <rect id="backdrop" width="108" height="108" rx="20.25" fill="url(#bg)"/>
+  <path id="frame" d="M14,27 V18 A4,4 0 0 1 18,14 H27 M94,81 V90 A4,4 0 0 1 90,94 H81" fill="none" stroke="#D4A574" stroke-opacity="0.7" stroke-width="2.4" stroke-linecap="round"/>
+  <g id="mark">
+    <path d="M26,84 C40,78 44,64 58,58 S78,40 84,26" fill="none" stroke="#D4A574" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+    <g transform="translate(42 66) rotate(-28)" fill="#F5ECD9">
+      <ellipse cx="0" cy="3" rx="6.4" ry="10"/>
+      <ellipse cx="0" cy="-13" rx="4.6" ry="4.4"/>
+    </g>
+    <g transform="translate(64 44) rotate(-28)" fill="#FCD34D">
+      <ellipse cx="0" cy="3" rx="6.4" ry="10"/>
+      <ellipse cx="0" cy="-13" rx="4.6" ry="4.4"/>
+    </g>
+  </g>
+</svg>

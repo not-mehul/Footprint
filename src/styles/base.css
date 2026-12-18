@@ -1,0 +1,195 @@
+@import 'dusk-dawn/tokens.css';
+@import 'dusk-dawn/components.css';
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  /* Edge to edge: the --inset-* variables (components.css) hold the system bar insets. */
+  padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+}
+
+ul,
+ol,
+p,
+h1,
+h2,
+h3,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  /* Room at the bottom for the FAB. */
+  padding: 2.5rem 1.25rem 6.5rem;
+}
+/* The map, the live screen and the planner use the whole height. */
+.container.is-full {
+  padding-bottom: var(--space-4);
+}
+@media (min-width: 640px) {
+  .container {
+    padding: 4rem 1.5rem 7rem;
+  }
+  .container.is-full {
+    padding-bottom: var(--space-5);
+  }
+}
+
+/* Battery Saver: no glows to draw. */
+.glow-layer.is-off {
+  display: none;
+}
+
+.site-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.site-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.title-word {
+  display: inline-block;
+  color: var(--accent-amber);
+}
+.app-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.screen-header {
+  margin-bottom: var(--space-5);
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+}
+.t-section-label {
+  display: block;
+  margin: var(--space-6) 0 var(--space-3);
+}
+.t-section-label:first-child {
+  margin-top: 0;
+}
+
+.btn .icon,
+.menu-tile .icon {
+  flex-shrink: 0;
+}
+.btn {
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.btn-row {
+  margin-top: var(--space-5);
+}
+.choice-grid + .field,
+.choice-grid + .btn-row {
+  margin-top: var(--space-5);
+}
+
+.view-loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-7) 0;
+}
+
+.is-warning {
+  color: var(--danger);
+}
+
+.file-button {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.file-button.is-busy {
+  opacity: 0.6;
+}
+
+/* The recording chip under the tabs. */
+.recording-chip {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.recording-chip .timer-chip-label {
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.recording-chip .timer-chip-label > span:first-child {
+  color: var(--text-heading);
+}
+
+/* The idle dock's footsteps. */
+.idle-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 11rem;
+  padding: var(--space-3);
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.idle-steps-trail {
+  display: flex;
+  gap: var(--space-1);
+  min-height: 24px;
+  color: var(--accent-amber);
+}
+.idle-step {
+  display: inline-flex;
+  animation: step-in var(--dur-enter) var(--ease-standard);
+}
+.idle-step.is-right {
+  transform: translateY(6px) scaleX(-1);
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-step {
+    animation: none;
+  }
+}

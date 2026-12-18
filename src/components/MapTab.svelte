@@ -1,0 +1,108 @@
+<script lang="ts">
+  // The Map section: the topo map where it was left, the pins kept on it,
+  // "where am I", and the Quick Start FAB. A tap starts the last profile
+  // at once; holding it offers Run, Hike or following a route.
+  import { boundsOf, type Bounds } from '../domain/geo';
+  import { empty, line, lines, point } from '../map/geojson';
+  import { currentPosition, ensureLocation } from '../platform/tracker';
+  import { app } from '../state/app.svelte';
+  import { recorder } from '../state/recorder.svelte';
+  import { ui } from '../state/ui.svelte';
+  import MapView, { type MapMove } from './map/MapView.svelte';
+  import LayersModal from './LayersModal.svelte';
+  import StartFab from './StartFab.svelte';
+  import Icon from './ui/Icon.svelte';
+
+  let here = $state.raw<{ lon: number; lat: number; accuracy: number } | null>(null);
+  let following = $state(false);
+  let locating = $state(false);
+  let layersOpen = $state(false);
+  // A view zoomed out past countries isn't worth coming back to.
+  const remembered = app.settings.lastView && app.settings.lastView.zoom >= 5 ? app.settings.lastView : null;
+  const center = remembered?.center ?? null;
+
+  const pins = $derived(app.pins.map((w) => ({ id: w.id, lon: w.longitude, lat: w.latitude, category: w.category, name: w.name })));
+  const live = $derived(recorder.active && recorder.last ? recorder.last : null);
+  const position = $derived(live ? { lon: live.longitude, lat: live.latitude, accuracy: live.accuracyMeters } : here);
+  const overlays = $derived({
+    track: recorder.active ? lines(recorder.track) : empty(),
+    route: recorder.route ? line(recorder.route.coordinates) : empty(),
+    position: position ? point(position.lon, position.lat, { accuracy: position.accuracy }) : empty(),
+  });
+
+  // With nowhere remembered, open on the newest route, if there is one.
+  const fit: Bounds | null = !center && app.routes[0] ? boundsOf(app.routes[0].coordinates) : null;
+
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  function moved(view: MapMove) {
+    clearTimeout(saveTimer);
+    if (view.zoom < 5) return;
+    saveTimer = setTimeout(() => void app.set({ lastView: { center: view.center, zoom: Math.round(view.zoom * 10) / 10 } }), 800);
+  }
+
+  async function locate() {
+    if (locating) return;
+    locating = true;
+    try {
+      const allowed = await ensureLocation();
+      if (allowed !== 'granted') {
+        ui.notify('Footprint needs your location to show where you are.', 'info');
+        return;
+      }
+      const pos = await currentPosition();
+      if (!pos) {
+        ui.notify('Couldn’t find your position. Try again under open sky.', 'info');
+        return;
+      }
+      here = { lon: pos.coords.longitude, lat: pos.coords.latitude, accuracy: pos.coords.accuracy };
+      following = true;
+    } finally {
+      locating = false;
+    }
+  }
+
+  function dropPin(m: MapMove | null) {
+    const at = m?.center ?? (position ? [position.lon, position.lat] : null);
+    if (!at) return;
+    ui.waypointDraft = { sessionId: null, routeId: null, latitude: at[1], longitude: at[0], elevationMeters: null };
+  }
+
+  let view = $state.raw<MapMove | null>(null);
+
+  function openPin(id: string) {
+    const w = app.pins.find((p) => p.id === id);
+    if (w) ui.waypointDraft = { id: w.id, sessionId: null, routeId: null, latitude: w.latitude, longitude: w.longitude, elevationMeters: w.elevationMeters };
+  }
+
+</script>
+
+<div class="map-tab" id="view-map" role="tabpanel" aria-labelledby="tab-map">
+  <MapView
+    label="Map"
+    {overlays}
+    {pins}
+    {fit}
+    {center}
+    zoom={remembered?.zoom ?? 12}
+    follow={following && position ? [position.lon, position.lat] : null}
+    onmove={(v) => {
+      view = v;
+      moved(v);
+    }}
+    onuserpan={() => (following = false)}
+    onpinclick={openPin}
+  >
+    <div class="map-controls">
+      <button type="button" class="btn-icon map-control" aria-label="Map layers" title="Map layers" onclick={() => (layersOpen = true)}><Icon name="layers" size={20} /></button>
+      <button type="button" class="btn-icon map-control" aria-label="Drop a pin at the centre" title="Drop a pin" onclick={() => dropPin(view)}><Icon name="mapPin" size={20} /></button>
+      <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} aria-label="Show where I am" title="Where am I" disabled={locating} onclick={locate}>
+        <Icon name="locateFixed" size={20} />
+      </button>
+    </div>
+    <span class="map-crosshair" aria-hidden="true"><Icon name="plus" size={18} /></span>
+  </MapView>
+</div>
+
+<StartFab />
+
+{#if layersOpen}<LayersModal onclose={() => (layersOpen = false)} />{/if}

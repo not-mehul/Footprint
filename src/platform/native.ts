@@ -1,0 +1,102 @@
+// ============================================================
+// The `Footprint` Capacitor plugin (android/…/FootprintPlugin.kt): what
+// the page cannot do from a WebView. Recording keeps running in a
+// foreground service with the screen off and the page asleep, keeping
+// its points in its own store until the page drains them; off-route and
+// turn alerts are raised there too. In the browser build none of this
+// exists, and src/platform/tracker.ts records from the Geolocation API.
+// ============================================================
+
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { ActivityType } from '../domain/model';
+
+/** A point as the service keeps it: [timestamp, lat, lon, altitude, accuracy, speed, segment]. */
+export type NativePoint = [number, number, number, number | null, number, number | null, number];
+
+export interface RouteForService {
+  /** [lon, lat] pairs. */
+  coordinates: [number, number][];
+  thresholdM: number;
+  offRoute: boolean;
+  turns: boolean;
+  sound: boolean;
+  name: string;
+}
+
+export interface TrackingOptions {
+  sessionId: string;
+  type: ActivityType;
+  /** "Morning run", for the notification. */
+  title: string;
+  batterySaver: boolean;
+  /** "km" or "mi", for the notification's distance. */
+  unit: 'km' | 'mi';
+  route: RouteForService | null;
+}
+
+export interface TrackingStatus {
+  active: boolean;
+  sessionId: string | null;
+  paused: boolean;
+  segment: number;
+  barometer: boolean;
+}
+
+export type HealthStatus = 'available' | 'needs-update' | 'unavailable';
+
+export interface FootprintPlugin {
+  // Location permission: while in use, then (optionally) notifications for the service's card.
+  checkLocation(): Promise<{ location: PermissionState | 'prompt-with-rationale'; precise: boolean; notifications: PermissionState | 'prompt-with-rationale' }>;
+  requestLocation(): Promise<{ location: PermissionState | 'prompt-with-rationale'; precise: boolean; notifications: PermissionState | 'prompt-with-rationale' }>;
+  openAppSettings(): Promise<void>;
+
+  startTracking(options: TrackingOptions): Promise<TrackingStatus>;
+  pauseTracking(): Promise<TrackingStatus>;
+  resumeTracking(): Promise<TrackingStatus>;
+  stopTracking(): Promise<TrackingStatus>;
+  trackingStatus(): Promise<TrackingStatus>;
+  updateTracking(options: { batterySaver?: boolean; route?: RouteForService | null; unit?: 'km' | 'mi' }): Promise<void>;
+  /** Points kept since `after` (a timestamp), oldest first, at most `limit`. */
+  drainPoints(options: { sessionId: string; after: number; limit?: number }): Promise<{ points: NativePoint[]; more: boolean }>;
+  /** The page has stored everything up to `upTo`: the service may let it go. */
+  ackPoints(options: { sessionId: string; upTo: number }): Promise<void>;
+
+  keepScreenOn(options: { on: boolean }): Promise<void>;
+  hasBarometer(): Promise<{ value: boolean }>;
+
+  /** Saves text where the person chooses (Storage Access Framework). */
+  saveDocument(options: { name: string; mime: string; text: string }): Promise<{ saved: boolean }>;
+
+  /** Picks a .pmtiles or .mbtiles file and keeps a copy the app owns. */
+  importMapPack(): Promise<{ id?: string; name?: string; format?: 'pmtiles' | 'mbtiles'; bytes?: number; meta?: Record<string, string> }>;
+  mapPackRead(options: { id: string; offset: number; length: number }): Promise<{ data: string }>;
+  mapPackTile(options: { id: string; z: number; x: number; y: number }): Promise<{ data: string | null }>;
+  deleteMapPack(options: { id: string }): Promise<void>;
+
+  healthStatus(): Promise<{ status: HealthStatus; granted: boolean }>;
+  healthRequest(): Promise<{ granted: boolean }>;
+  healthWrite(options: HealthActivity): Promise<{ written: boolean }>;
+  healthOpenSettings(): Promise<void>;
+
+  addListener(event: 'points', fn: (e: { sessionId: string; points: NativePoint[] }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'trackingState', fn: (e: TrackingStatus & { reason?: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'openFile', fn: (e: { name: string; text: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'link', fn: (e: { url: string }) => void): Promise<PluginListenerHandle>;
+}
+
+/** What Health Connect is sent for one activity. */
+export interface HealthActivity {
+  id: string;
+  title: string;
+  type: ActivityType;
+  startTime: number;
+  endTime: number;
+  distanceMeters: number;
+  elevationGainMeters: number;
+  /** [timestamp, lat, lon, altitude|null] */
+  route: [number, number, number, number | null][];
+}
+
+export const Footprint = registerPlugin<FootprintPlugin>('Footprint');
+
+export const isNative = () => Capacitor.isNativePlatform();

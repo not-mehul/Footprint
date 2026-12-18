@@ -1,0 +1,13 @@
+/* ============================================================
+   Footprint's styles, on top of dusk-dawn's tokens and components.
+   Every colour is a token (style.md §1); every shared control comes
+   from components.css, and this adds only layout in its own names.
+   ============================================================ */
+
+@import './base.css';
+@import './lists.css';
+@import './map.css';
+@import './live.css';
+@import './summary.css';
+@import './planner.css';
+@import './settings.css';

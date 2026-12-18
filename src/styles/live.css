@@ -1,0 +1,91 @@
+/* ─── The live screen ─────────────────────────────────────────── */
+
+.live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.live-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.live-title > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.live-state {
+  color: var(--accent-amber);
+}
+.live-state.is-paused {
+  color: var(--text-dim);
+}
+.live-map {
+  height: 38dvh;
+  min-height: 14rem;
+}
+.live-banner .icon {
+  color: var(--accent-amber);
+}
+.live-banner.is-error {
+  border-color: rgba(var(--danger-rgb), 0.45);
+  background: var(--error-bg);
+}
+.live-banner.is-error .icon {
+  color: var(--danger);
+}
+.live-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-heading);
+}
+.live-next .icon {
+  color: var(--accent-sage);
+}
+.live-stats {
+  grid-template-columns: repeat(2, 1fr);
+}
+.live-stats .is-hero {
+  grid-column: span 2;
+}
+.live-stats > .stat-tile:last-child:nth-child(2n) {
+  grid-column: span 2;
+}
+.live-stats .is-hero .t-stat {
+  font-size: 3rem;
+  line-height: 1;
+}
+@media (min-width: 560px) {
+  .live-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .live-stats .is-hero {
+    grid-column: span 4;
+  }
+  .live-stats > .stat-tile:last-child:nth-child(2n) {
+    grid-column: auto;
+  }
+}
+.stat-tile .t-stat {
+  font-variant-numeric: tabular-nums;
+}
+.stat-minor {
+  font-size: 0.7em;
+  color: var(--text-dim);
+}
+.live-controls {
+  display: flex;
+  gap: var(--space-3);
+}
+.live-controls .btn {
+  flex: 1;
+  min-height: 56px;
+}
+.live-controls .live-pin {
+  flex: 0 0 auto;
+}
+.live-hint {
+  text-align: center;
+}

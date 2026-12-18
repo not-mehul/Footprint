@@ -1,0 +1,20 @@
+/* ─── Settings ─────────────────────────────────────────────────── */
+
+.settings .panel.settings-group {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.settings-note {
+  padding: var(--space-4) 0;
+}
+.backup-actions {
+  margin: var(--space-3) 0;
+}
+.backup-status {
+  min-height: 1.25rem;
+  margin-bottom: var(--space-3);
+}
+.switch-list {
+  display: flex;
+  flex-direction: column;
+}

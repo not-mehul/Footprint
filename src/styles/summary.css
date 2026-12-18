@@ -1,0 +1,173 @@
+/* ─── Summaries: an activity, a route ─────────────────────────── */
+
+.summary {
+  display: flex;
+  flex-direction: column;
+}
+.summary > .eyebrow {
+  margin-bottom: var(--space-3);
+}
+.summary-kept {
+  margin-bottom: var(--space-3);
+}
+.summary-map {
+  height: 16rem;
+  margin-bottom: var(--space-4);
+}
+@media (min-width: 640px) {
+  .summary-map {
+    height: 22rem;
+  }
+}
+.summary-stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+.summary-stats .is-hero {
+  grid-column: span 3;
+}
+.summary-stats > .stat-tile:last-child:nth-child(3n + 2) {
+  grid-column: span 3;
+}
+.summary-stats > .stat-tile:last-child:nth-child(3n) {
+  grid-column: span 2;
+}
+.summary-stats.is-three > .stat-tile:last-child {
+  grid-column: auto;
+}
+.summary-stats .is-hero .t-stat {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+.summary-note {
+  margin-top: var(--space-4);
+  color: var(--text-body);
+  white-space: pre-line;
+}
+.summary-foot {
+  margin-top: var(--space-5);
+}
+.chart-panel {
+  padding: var(--space-4);
+}
+
+/* The elevation profile. */
+.elevation-chart {
+  position: relative;
+  width: 100%;
+  height: 160px;
+}
+.elevation-chart.is-compact {
+  height: 90px;
+}
+.elevation-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart-area {
+  fill: rgba(var(--accent-amber-rgb), 0.16);
+}
+.chart-line {
+  fill: none;
+  stroke: var(--map-route);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.chart-cursor {
+  stroke: var(--accent-bright);
+  stroke-width: 1;
+}
+.chart-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--on-accent);
+  border-radius: var(--corner-full);
+  background: var(--accent-bright);
+  transform: translate(-50%, -50%);
+}
+.chart-label {
+  position: absolute;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.chart-label.is-top {
+  top: -2px;
+  left: 0;
+}
+.chart-label.is-bottom {
+  bottom: 0;
+  left: 0;
+}
+.chart-label.is-end {
+  right: 0;
+  bottom: 0;
+}
+.elevation-empty {
+  padding: var(--space-3) 0;
+}
+
+/* Splits. */
+.splits-panel {
+  padding: var(--space-2) var(--space-4);
+}
+.splits {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.splits th,
+.splits td {
+  padding: var(--space-2) var(--space-1);
+  text-align: right;
+  border-bottom: 1px solid var(--border-faint);
+}
+.splits tr:last-child th,
+.splits tr:last-child td {
+  border-bottom: 0;
+}
+.splits thead th {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.splits tbody th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.splits td {
+  font-family: var(--font-mono);
+  color: var(--text-heading);
+}
+.splits tr.is-fastest td:first-of-type {
+  color: var(--accent-amber);
+}
+.pin-list {
+  padding: 0 var(--space-2);
+}
+
+/* Following a route. */
+.route-offline {
+  margin-top: var(--space-4);
+}
+.follow-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-2);
+}
+.follow-bar .btn {
+  flex: 1;
+  min-height: 52px;
+}
