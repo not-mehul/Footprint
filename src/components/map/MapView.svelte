@@ -11,9 +11,11 @@
   import type { WaypointCategory } from '../../domain/model';
   import type { FC } from '../../map/geojson';
   import { contourUrl, loadMapLibre } from '../../map/maplibre';
-  import { buildStyle, OVERLAYS, type Overlay } from '../../map/style';
+  import { ARROW, buildStyle, OVERLAYS, type Overlay } from '../../map/style';
+  import { endsOf } from '../../map/geojson';
   import { CATEGORY } from '../../lib/categories';
   import { online } from '../../map/tilecache';
+  import { token } from '../../platform/theme';
   import { app } from '../../state/app.svelte';
   import { ui } from '../../state/ui.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -52,12 +54,17 @@
     /** The person moved the map themselves (to stop following). */
     onuserpan?: () => void;
     onready?: (map: MlMap) => void;
+    /**
+     * Marks where the route or track starts and finishes: both (a finished line),
+     * the start only (one still being drawn), or neither.
+     */
+    ends?: 'both' | 'start' | 'none';
     /** Says "No map saved here" where no map tiles drew (on by default for maps you can move). */
     emptyNotice?: boolean;
     children?: Snippet;
   }
 
-  let { label, overlays = {}, pins = [], fit = null, follow = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, emptyNotice, children }: Props = $props();
+  let { label, overlays = {}, pins = [], fit = null, follow = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
 
   let container: HTMLDivElement;
   let map = $state.raw<MlMap | null>(null);
@@ -120,9 +127,29 @@
     applyOverlays(m);
   }
 
+  /** The chevron drawn along lines: an SDF image, so the style can colour it. */
+  function addArrow(m: MlMap) {
+    if (m.hasImage(ARROW)) return;
+    const size = 32;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d')!;
+    // Only the shape counts in an SDF image; the style colours it.
+    g.strokeStyle = token('--text-heading');
+    g.lineWidth = 6;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(10, 6);
+    g.lineTo(21, 16);
+    g.lineTo(10, 26);
+    g.stroke();
+    m.addImage(ARROW, g.getImageData(0, 0, size, size), { sdf: true, pixelRatio: 2 });
+  }
+
   function applyOverlays(m: MlMap) {
     for (const id of OVERLAYS) {
-      const data = overlays[id];
+      const data = id === 'ends' && !overlays.ends ? endsOf(overlays.track ?? overlays.route, ends) : overlays[id];
       const source = m.getSource(id) as GeoJSONSource | undefined;
       if (source) source.setData(data ?? { type: 'FeatureCollection', features: [] });
     }
@@ -145,7 +172,8 @@
           center: center ?? app.settings.lastView?.center ?? [0, 20],
           zoom: center ? zoom : (app.settings.lastView?.zoom ?? 2),
           interactive: !still,
-          attributionControl: { compact: true },
+          // The credits at the bottom left, clear of the start button.
+          attributionControl: false,
           // Battery Saver draws at 1×: a quarter of the pixels on a 2× screen.
           pixelRatio: saver ? 1 : undefined,
           fadeDuration: saver ? 0 : 300,
@@ -153,10 +181,15 @@
           dragRotate: !still,
           cooperativeGestures: false,
         });
+        m.addControl(new lib.AttributionControl({ compact: true }), 'bottom-left');
         // Missing tiles offline are expected: the map shows what it has.
         m.on('error', () => undefined);
+        m.on('styleimagemissing', (e) => {
+          if (e.id === ARROW) addArrow(m!);
+        });
         foldCredits(container);
         m.on('load', () => {
+          addArrow(m!);
           applyOverlays(m!);
           map = m;
           onready?.(m!);
@@ -211,6 +244,7 @@
   $effect(() => {
     // Read every overlay so a change to any redraws.
     void OVERLAYS.map((id) => overlays[id]);
+    void ends;
     if (map) applyOverlays(map);
   });
 

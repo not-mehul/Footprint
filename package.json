@@ -23,7 +23,7 @@
     "android:apk": "npm run sync && cd android && ./gradlew assembleDebug",
     "icons": "node scripts/build-icons.mjs",
     "test:visual": "vite build && playwright test -c playwright.visual.config.ts",
-    "test:visual:update": "vite build && playwright test -c playwright.visual.config.ts --update-snapshots"
+    "test:visual:update": "vite build && playwright test -c playwright.visual.config.ts --update-snapshots=all"
   },
   "license": "MIT",
   "author": "Mehul Sen",

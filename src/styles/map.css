@@ -56,10 +56,14 @@ button.map-blank > .icon:last-child {
   color: var(--text-faint);
 }
 
-/* The Map section fills the screen under the tabs. */
+/* The Map section fills the screen under the tabs, down to its bottom edge. */
 .map-tab {
-  height: calc(100dvh - var(--inset-top) - var(--inset-bottom) - var(--tabs-h, 4.5rem) - 12rem);
-  min-height: 22rem;
+  flex: 1;
+  min-height: 20rem;
+}
+.map-tab > .map-view {
+  border-bottom: 0;
+  border-radius: var(--corner-lg) var(--corner-lg) 0 0;
 }
 
 .map-controls {

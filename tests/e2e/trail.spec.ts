@@ -78,7 +78,7 @@ test('the map says when there is no map saved here', async ({ page, context }) =
   await page.click('#tab-map');
   await expect(page.locator('p#mapBlank')).toContainText('next time there’s a signal', { timeout: 15_000 });
   await page.click('#mapBlank');
-  await expect(page.locator('.screen-header-title')).toHaveCount(0);
+  await expect(page.locator('#areaName')).toHaveCount(0);
 });
 
 test('dropping a pin on the map shows the cross only while placing', async ({ page, context }) => {

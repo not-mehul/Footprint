@@ -95,6 +95,7 @@
 <div class="map-tab" id="view-map" role="tabpanel" aria-labelledby="tab-map">
   <MapView
     emptyNotice={!placing && !welcome}
+    ends={recorder.active ? 'start' : 'none'}
     label="Map"
     {overlays}
     {pins}

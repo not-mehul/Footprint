@@ -77,7 +77,7 @@
   </div>
 {/if}
 
-<div class="container dd-screen" class:is-full={screen?.kind === 'live' || screen?.kind === 'planner' || screen?.kind === 'area' || (!screen && ui.tab === 'map')}>
+<div class="container dd-screen" class:is-full={screen?.kind === 'live' || screen?.kind === 'planner' || screen?.kind === 'area'} class:is-map={!screen && ui.tab === 'map' && app.status === 'ready'}>
   {#if app.status === 'loading'}
     <p class="visually-hidden" role="status">Loading</p>
   {:else if app.status === 'failed'}
@@ -101,17 +101,29 @@
       {/if}
     {/key}
   {:else}
-    <header class="site-header">
-      <div class="site-title">
-        <p class="eyebrow">{eyebrowDate()}</p>
-        <h1 class="t-section-heading" use:secretTaps={{ count: 7, onunlock: walkTitle }}><em class="title-word" bind:this={titleWord}>Footprint</em></h1>
-      </div>
-      <div class="screen-header-actions">
-        <button type="button" class="btn-icon" id="openSettings" aria-label="Settings" title="Settings" onclick={() => ui.open({ kind: 'settings' })}>
-          <Icon name="settings" size={20} />
-        </button>
-      </div>
-    </header>
+    {#if ui.tab === 'map'}
+      <!-- Map-first: the Map section's header is one slim row, so the map has the height. -->
+      <header class="screen-header map-header">
+        <h1 class="screen-header-title" use:secretTaps={{ count: 7, onunlock: walkTitle }}><em class="title-word" bind:this={titleWord}>Footprint</em></h1>
+        <div class="screen-header-actions">
+          <button type="button" class="btn-icon" id="openSettings" aria-label="Settings" title="Settings" onclick={() => ui.open({ kind: 'settings' })}>
+            <Icon name="settings" size={20} />
+          </button>
+        </div>
+      </header>
+    {:else}
+      <header class="site-header">
+        <div class="site-title">
+          <p class="eyebrow">{eyebrowDate()}</p>
+          <h1 class="t-section-heading" use:secretTaps={{ count: 7, onunlock: walkTitle }}><em class="title-word" bind:this={titleWord}>Footprint</em></h1>
+        </div>
+        <div class="screen-header-actions">
+          <button type="button" class="btn-icon" id="openSettings" aria-label="Settings" title="Settings" onclick={() => ui.open({ kind: 'settings' })}>
+            <Icon name="settings" size={20} />
+          </button>
+        </div>
+      </header>
+    {/if}
 
     <nav class="app-tabs tab-bar-sticky" use:markStuck bind:clientHeight={tabsHeight}>
       <IconTabs {tabs} value={ui.tab} label="Sections" onselect={(id) => ui.go(id as Tab)} />

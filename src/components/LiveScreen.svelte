@@ -152,7 +152,7 @@
 
 <div class="live">
   <div class="live-map">
-    <MapView label="Map of the activity being recorded" emptyNotice={!banner && !offRoute} {overlays} {pins} follow={following && last ? [last.longitude, last.latitude] : null} onuserpan={() => (following = false)}>
+    <MapView label="Map of the activity being recorded" ends="start" emptyNotice={!banner && !offRoute} {overlays} {pins} follow={following && last ? [last.longitude, last.latitude] : null} onuserpan={() => (following = false)}>
       <div class="map-controls">
         <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} aria-label="Follow my position" title="Follow my position" onclick={() => (following = !following)}>
           <Icon name="navigation" size={20} />

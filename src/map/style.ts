@@ -23,20 +23,31 @@ export interface StyleOptions {
 }
 
 /** The GeoJSON sources every map has, empty until something is drawn in them. */
-export const OVERLAYS = ['route', 'track', 'plan', 'area', 'position', 'trail-hint'] as const;
+export const OVERLAYS = ['route', 'track', 'plan', 'area', 'ends', 'position', 'trail-hint'] as const;
+
+/** The chevron drawn along lines, added to each map as an SDF image (see MapView). */
+export const ARROW = 'fp-arrow';
 export type Overlay = (typeof OVERLAYS)[number];
 
 const empty = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });
 
-/** Palette, read from the page's current theme. */
+/**
+ * Palette, read from the page's current theme. Dusk and Dawn are tuned apart
+ * (style.md §10): Dusk keeps its land dark and lets wood and shading whisper,
+ * so the line and the trails carry the map; Dawn, on paper, needs stronger
+ * shading, water and trails to read at all in daylight.
+ */
 function palette() {
   const rgba = (triple: string, a: number) => `rgba(${token(triple)}, ${a})`;
-  const strength = Number(token('--shadow-strength')) || 1;
+  const dawn = document.documentElement.dataset.theme === 'light';
   return {
+    dawn,
     land: token('--map-land'),
     water: token('--map-water'),
+    // Streams in the one cool note there is, not near-black cracks in Dusk.
+    stream: dawn ? rgba('--accent-sage-rgb', 0.9) : rgba('--accent-sage-rgb', 0.5),
+    waterEdge: rgba('--accent-sage-rgb', dawn ? 0.55 : 0.28),
     coast: token('--map-coast'),
-    grid: token('--map-grid'),
     route: token('--map-route'),
     sage: token('--accent-sage'),
     amber: token('--accent-amber'),
@@ -50,19 +61,23 @@ function palette() {
     border: token('--border'),
     page: token('--bg-grad-mid'),
     danger: token('--danger'),
-    wood: rgba('--accent-sage-rgb', 0.16),
-    grass: rgba('--accent-sage-rgb', 0.07),
-    park: rgba('--accent-sage-rgb', 0.1),
-    rock: rgba('--cream-rgb', 0.06),
-    town: rgba('--cream-rgb', 0.05),
-    building: rgba('--cream-rgb', 0.1),
-    contourMinor: rgba('--accent-amber-rgb', 0.2),
-    contourMajor: rgba('--accent-amber-rgb', 0.42),
-    shadow: rgba('--shadow-rgb', 0.55 * strength),
-    highlight: rgba('--cream-rgb', 0.07),
+    trail: dawn ? token('--text-body') : rgba('--cream-rgb', 0.72),
+    roadMinor: dawn ? rgba('--shadow-rgb', 0.16) : rgba('--cream-rgb', 0.16),
+    roadMajor: dawn ? rgba('--shadow-rgb', 0.28) : rgba('--cream-rgb', 0.26),
+    wood: rgba('--accent-sage-rgb', dawn ? 0.24 : 0.1),
+    grass: rgba('--accent-sage-rgb', dawn ? 0.1 : 0.045),
+    park: rgba('--accent-sage-rgb', dawn ? 0.12 : 0.06),
+    rock: dawn ? rgba('--shadow-rgb', 0.05) : rgba('--cream-rgb', 0.07),
+    town: dawn ? rgba('--shadow-rgb', 0.04) : rgba('--cream-rgb', 0.05),
+    building: dawn ? rgba('--shadow-rgb', 0.1) : rgba('--cream-rgb', 0.11),
+    contourMinor: rgba('--accent-amber-rgb', dawn ? 0.3 : 0.13),
+    contourMajor: rgba('--accent-amber-rgb', dawn ? 0.55 : 0.3),
+    // Shading: soft in Dusk, where black on brown bands quickly; warmer and stronger on Dawn's paper.
+    shadow: dawn ? rgba('--shadow-rgb', 0.3) : rgba('--shadow-rgb', 0.38),
+    highlight: dawn ? rgba('--cream-rgb', 0.5) : rgba('--cream-rgb', 0.05),
+    shadeAccent: rgba('--accent-amber-rgb', dawn ? 0.08 : 0.03),
     accuracy: rgba('--accent-bright-rgb', 0.16),
     areaFill: rgba('--accent-amber-rgb', 0.1),
-    routeGlow: rgba('--accent-sage-rgb', 0.35),
   };
 }
 
@@ -108,12 +123,12 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       type: 'hillshade',
       source: 'dem',
       maxzoom: 16,
-      paint: { 'hillshade-shadow-color': c.shadow, 'hillshade-highlight-color': c.highlight, 'hillshade-accent-color': c.shadow, 'hillshade-exaggeration': 0.35 },
+      paint: { 'hillshade-shadow-color': c.shadow, 'hillshade-highlight-color': c.highlight, 'hillshade-accent-color': c.shadeAccent, 'hillshade-exaggeration': c.dawn ? 0.45 : 0.3 },
     });
   }
   layers.push(
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.water } },
-    { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': c.water, 'line-width': zoomed([[8, 0.5], [14, 1.6], [18, 4]]) } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.water, 'fill-outline-color': c.waterEdge } },
+    { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.stream, 'line-width': zoomed([[8, 0.4], [14, 1.3], [18, 3.5]]) } },
   );
   if (opts.contours && opts.contourUrl) {
     layers.push(
@@ -123,7 +138,9 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
         source: 'contours',
         'source-layer': 'contours',
         filter: ['==', ['get', 'level'], 0],
-        paint: { 'line-color': c.contourMinor, 'line-width': 0.7 },
+        // Minor lines only close in, where they're far enough apart not to band.
+        minzoom: 12.5,
+        paint: { 'line-color': c.contourMinor, 'line-width': 0.6 },
       },
       {
         id: 'contour-major',
@@ -131,7 +148,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
         source: 'contours',
         'source-layer': 'contours',
         filter: ['>', ['get', 'level'], 0],
-        paint: { 'line-color': c.contourMajor, 'line-width': 1.2 },
+        paint: { 'line-color': c.contourMajor, 'line-width': zoomed([[10, 0.6], [14, 1.1]]) },
       },
     );
   }
@@ -153,7 +170,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       filter: cls('minor', 'service', 'tertiary', 'pedestrian'),
       minzoom: 11,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.border, 'line-width': zoomed([[11, 0.6], [14, 2], [18, 8]]) },
+      paint: { 'line-color': c.roadMinor, 'line-width': zoomed([[11, 0.6], [14, 2], [18, 8]]) },
     },
     {
       id: 'road-major',
@@ -162,7 +179,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       'source-layer': 'transportation',
       filter: cls('motorway', 'trunk', 'primary', 'secondary'),
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.faint, 'line-width': zoomed([[6, 0.6], [12, 1.8], [18, 12]]) },
+      paint: { 'line-color': c.roadMajor, 'line-width': zoomed([[6, 0.6], [12, 1.8], [18, 12]]) },
     },
     {
       id: 'rail',
@@ -170,7 +187,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       source: 'omt',
       'source-layer': 'transportation',
       filter: cls('rail', 'transit'),
-      paint: { 'line-color': c.faint, 'line-width': 1, 'line-dasharray': [4, 3] },
+      paint: { 'line-color': c.roadMajor, 'line-width': 1, 'line-dasharray': [4, 3] },
     },
     {
       // Trails: what a hiker reads the map for. Dashed, and stronger than roads.
@@ -181,7 +198,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       filter: cls('path', 'track'),
       minzoom: 11,
       layout: { 'line-join': 'round' },
-      paint: { 'line-color': c.muted, 'line-width': zoomed([[11, 0.8], [15, 1.8], [18, 3]]), 'line-dasharray': [2.5, 1.5] },
+      paint: { 'line-color': c.trail, 'line-width': zoomed([[11, 0.8], [15, 1.6], [18, 2.8]]), 'line-dasharray': [2.5, 1.5] },
     },
     ...(opts.contours && opts.contourUrl
       ? [
@@ -203,7 +220,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       source: 'omt',
       'source-layer': 'water_name',
       layout: { 'text-field': nameField, 'text-font': [FONTS[1]], 'text-size': 12 },
-      paint: { 'text-color': c.dim, 'text-halo-color': c.water, 'text-halo-width': 1 },
+      paint: { 'text-color': c.dim, 'text-halo-color': c.land, 'text-halo-width': 1.2 },
     },
     {
       id: 'trail-name',
@@ -245,19 +262,20 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
     // ---- Footprint's own drawing, over the map ----
     { id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': c.areaFill } },
     { id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': c.amber, 'line-width': 1.5, 'line-dasharray': [3, 2] } },
+    // A route: a solid line on a thin casing in the page colour, so it reads on any ground.
     {
-      id: 'route-glow',
+      id: 'route-casing',
       type: 'line',
       source: 'route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.routeGlow, 'line-width': zoomed([[8, 5], [16, 12]]) },
+      paint: { 'line-color': c.page, 'line-width': zoomed([[8, 5], [12, 6.5], [16, 9.5]]), 'line-opacity': 0.85 },
     },
     {
       id: 'route-line',
       type: 'line',
       source: 'route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.sage, 'line-width': zoomed([[8, 2], [16, 4]]) },
+      paint: { 'line-color': c.sage, 'line-width': zoomed([[8, 3], [12, 4], [16, 6]]) },
     },
     {
       id: 'plan-line',
@@ -279,14 +297,56 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       type: 'line',
       source: 'track',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.page, 'line-width': zoomed([[8, 4], [16, 8]]) },
+      paint: { 'line-color': c.page, 'line-width': zoomed([[8, 5], [12, 6.5], [16, 9.5]]) },
     },
     {
       id: 'track-line',
       type: 'line',
       source: 'track',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.route, 'line-width': zoomed([[8, 2.5], [16, 5]]) },
+      paint: { 'line-color': c.route, 'line-width': zoomed([[8, 3], [12, 4], [16, 6]]) },
+    },
+    // Which way a line goes: chevrons along it, so even a loop can be read.
+    ...(['route', 'track'] as const).map(
+      (src): LayerSpecification => ({
+        id: `${src}-arrows`,
+        type: 'symbol',
+        source: src,
+        minzoom: 10,
+        layout: {
+          'symbol-placement': 'line',
+          'symbol-spacing': zoomed([[10, 50], [16, 100]]),
+          'icon-image': ARROW,
+          'icon-size': zoomed([[10, 0.75], [16, 1.05]]),
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+        // Page-coloured chevrons, outlined in the line's own colour so each sits on it like an arrowhead.
+        paint: { 'icon-color': c.page, 'icon-halo-color': src === 'route' ? c.sage : c.route, 'icon-halo-width': 1.6 },
+      }),
+    ),
+    // Where a line starts and finishes: a sage dot and a ringed dark one; a loop's two meet as one.
+    {
+      id: 'ends-finish',
+      type: 'circle',
+      source: 'ends',
+      filter: ['==', ['get', 'kind'], 'finish'],
+      paint: { 'circle-radius': 7, 'circle-color': c.heading, 'circle-stroke-color': c.page, 'circle-stroke-width': 3 },
+    },
+    {
+      id: 'ends-start',
+      type: 'circle',
+      source: 'ends',
+      filter: ['match', ['get', 'kind'], ['start', 'loop'], true, false],
+      paint: { 'circle-radius': ['match', ['get', 'kind'], 'loop', 8, 7], 'circle-color': c.sage, 'circle-stroke-color': c.page, 'circle-stroke-width': 3 },
+    },
+    {
+      id: 'ends-loop',
+      type: 'circle',
+      source: 'ends',
+      filter: ['==', ['get', 'kind'], 'loop'],
+      paint: { 'circle-radius': 2.5, 'circle-color': c.page },
     },
     {
       id: 'trail-hint',
