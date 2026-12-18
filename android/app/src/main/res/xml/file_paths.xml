@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the share sheet may be handed: the GPX and GeoJSON exports that
+     src/platform/output.ts writes to the cache. Nothing else. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="exports" path="." />
+</paths>

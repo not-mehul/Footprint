@@ -81,7 +81,6 @@ export interface FootprintPlugin {
   addListener(event: 'points', fn: (e: { sessionId: string; points: NativePoint[] }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'trackingState', fn: (e: TrackingStatus & { reason?: string }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'openFile', fn: (e: { name: string; text: string }) => void): Promise<PluginListenerHandle>;
-  addListener(event: 'link', fn: (e: { url: string }) => void): Promise<PluginListenerHandle>;
 }
 
 /** What Health Connect is sent for one activity. */

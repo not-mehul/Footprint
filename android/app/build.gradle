@@ -1,0 +1,116 @@
+apply plugin: 'com.android.application'
+
+// With built-in Kotlin turned off (Android Studio's AGP Upgrade Assistant adds
+// `android.builtInKotlin=false` to gradle.properties) the .kt sources are
+// silently skipped and the APK crashes on launch with ClassNotFoundException.
+if ((findProperty('android.builtInKotlin') ?: '').toString().trim().equalsIgnoreCase('false')) {
+    throw new GradleException("android.builtInKotlin=false would leave the app's Kotlin code out of the APK. " +
+        "Remove that line from gradle.properties (this project's, or ~/.gradle/gradle.properties) and sync again.")
+}
+
+// The version, from the release tag (release.yml): `-PfootprintVersion=1.2.3`
+// gives versionName 1.2.3 and versionCode 10203. Without the property it is
+// 0.1.0, with a code of 100.
+def footprintVersion = (findProperty('footprintVersion') ?: '').toString().replaceFirst(/^v/, '')
+if (!(footprintVersion ==~ /\d+\.\d+\.\d+/)) footprintVersion = '0.1.0'
+def footprintVersionCode = Math.max(1, footprintVersion.tokenize('.').collect { it as int }
+    .with { it[0] * 10000 + it[1] * 100 + it[2] })
+
+// The release key, read from android/keystore.properties (gitignored; see
+// keystore.properties.example) or the FOOTPRINT_KEYSTORE… environment that
+// release.yml sets from the repository's secrets. Android installs an update
+// only over an app signed with the same key.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def signingValue = { String key, String env ->
+    def value = keystoreProperties.getProperty(key) ?: System.getenv(env)
+    value?.trim() ?: null
+}
+def releaseStoreFile = signingValue('storeFile', 'FOOTPRINT_KEYSTORE')
+def releaseStorePassword = signingValue('storePassword', 'FOOTPRINT_KEYSTORE_PASSWORD')
+def releaseKeyAlias = signingValue('keyAlias', 'FOOTPRINT_KEY_ALIAS')
+def releaseKeyPassword = signingValue('keyPassword', 'FOOTPRINT_KEY_PASSWORD')
+def canSign = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it != null }
+
+android {
+    namespace = "io.github.notmehul.footprint"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = "io.github.notmehul.footprint"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = footprintVersionCode
+        versionName = footprintVersion
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    androidResources {
+        // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+        // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    signingConfigs {
+        release {
+            if (canSign) {
+                // Relative to the android/ directory.
+                storeFile = new File(releaseStoreFile).isAbsolute() ?
+                    new File(releaseStoreFile) : rootProject.file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // R8: shrinks and optimises code, then drops unused resources.
+            // Capacitor and its plugins ship the keep rules the bridge needs.
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (canSign) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+    lint {
+        abortOnError = true
+        // AGP is pinned to the newest version Android Studio supports;
+        // upgrade it together with Android Studio (the Upgrade Assistant flags it).
+        disable += 'AndroidGradlePluginVersion'
+    }
+}
+
+repositories {
+    flatDir {
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    def versions = rootProject.ext
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:${versions.androidxAppCompatVersion}"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:${versions.androidxCoordinatorLayoutVersion}"
+    implementation "androidx.core:core-splashscreen:${versions.coreSplashScreenVersion}"
+    implementation "androidx.core:core-ktx:${versions.androidxCoreVersion}"
+    implementation "androidx.health.connect:connect-client:${versions.healthConnectVersion}"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:${versions.kotlinxCoroutinesVersion}"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:${versions.junitVersion}"
+    testImplementation "org.jetbrains.kotlin:kotlin-test-junit:${rootProject.ext.kotlin_version}"
+    // Real org.json for JVM unit tests (android.jar only ships stubs).
+    testImplementation "org.json:json:${versions.orgJsonVersion}"
+    androidTestImplementation "androidx.test.ext:junit:${versions.androidxJunitVersion}"
+    androidTestImplementation "androidx.test.espresso:espresso-core:${versions.androidxEspressoCoreVersion}"
+    androidTestImplementation "androidx.test:core:${versions.androidxTestVersion}"
+    androidTestImplementation "androidx.test:runner:${versions.androidxTestVersion}"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

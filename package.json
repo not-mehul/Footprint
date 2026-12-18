@@ -20,7 +20,8 @@
     "sync": "npm run build && cap sync android",
     "android": "npm run sync && cap open android",
     "android:run": "npm run sync && cap run android",
-    "android:apk": "npm run sync && cd android && ./gradlew assembleDebug"
+    "android:apk": "npm run sync && cd android && ./gradlew assembleDebug",
+    "icons": "node scripts/build-icons.mjs"
   },
   "license": "MIT",
   "author": "Mehul Sen",
@@ -51,6 +52,7 @@
     "eslint-plugin-svelte": "^3.24.1",
     "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
+    "sharp": "^0.35.6",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
     "typescript": "~6.0.3",

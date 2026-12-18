@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dusk colours (the dusk-dawn tokens) for what Android draws itself. -->
+<resources>
+    <!-- The page's background, so there's no white flash on launch. -->
+    <color name="footprint_surface">#0F0D0B</color>
+    <!-- The notification's accent. -->
+    <color name="footprint_accent">#D4A574</color>
+    <!-- Text on the one native screen (Health Connect's privacy page). -->
+    <color name="footprint_text">#F5ECD9</color>
+</resources>
