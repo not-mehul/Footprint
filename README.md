@@ -1,0 +1,107 @@
+<p align="center"><img src="assets/icon-source.svg" width="96" height="96" alt=""></p>
+
+<h1 align="center">Footprint</h1>
+
+<p align="center"><em>A private companion for runs and hikes.</em></p>
+
+<p align="center">
+  Android 10+&nbsp;·&nbsp;MIT&nbsp;·&nbsp;Created by <strong>Mehul Sen</strong>
+</p>
+
+---
+
+Footprint records where you went, keeps it on your phone and works with no signal. It has no account, no cloud and no tracking. Start a run or a hike with one tap. Follow the live figures with the screen on or off, and follow a route without looking at the phone. Afterwards you get a summary with a map, splits and the climb.
+
+The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers how it is built, and the few places it reads the plan differently.
+
+## Features
+
+### Record
+
+- **Quick Start.** One tap on the button records your last kind of activity, a run or a hike. Hold it to choose, or to follow a route.
+- **Live figures** for each kind: distance, time, moving time, current and average pace (speed for a hike), height, climb and descent, and grade. A live elevation profile grows as you go.
+- **With the screen off.** Recording runs in an Android foreground service with a notification that has Pause and Finish. Each point is stored as it arrives, so a crash or a flat battery loses nothing already recorded.
+- **Barometer heights** where the phone has a barometer, levelled against GPS. The climb counts the stairs, not GPS noise.
+- **Pins along the way:** water, camp, hazard, viewpoint, trailhead, or just a note.
+- **Battery Saver.** The GPS asks every 5 seconds instead of every second, and less often while you stand still. The app keeps to the Dusk theme and draws the map at a lower resolution without hillshade or 3D terrain. While you stand still for more than 30 seconds, it asks less often in either mode.
+
+### Follow a route
+
+- **Import GPX, KML or GeoJSON** from a file, or open one with Footprint from another app. Waypoints come along too. A file with times can be kept as an activity instead.
+- **Off-route alerts** when you are more than 40 m from the line (you can change the distance). Two fixes in a row must agree, and a vague fix is ignored.
+- **Turn alerts** about 30 m before each bend sharper than 45°: "Bear left", "Sharp right". Each kind of alert has its own vibration and tone, so you can tell them apart without looking. They come with the screen off.
+
+### Plan
+
+- **A route planner.** Tap the map to add points. Each leg either follows the trails or runs straight. Distance and climb update as you go.
+- **Trails found on the phone** from the map tiles it has cached. Online trail-finding through BRouter is a setting, off unless you switch it on.
+
+### Maps that work offline
+
+- **Map areas downloaded for offline use.** Frame an area, or take a route's corridor, and download it with its trails, contours and hillshade. A download can pause and resume.
+- **Map files**: `.pmtiles` on any platform, `.mbtiles` in the Android app.
+- **Auto-cache** keeps what you browse for a while, so the map you just looked at is still there on the trail.
+
+### Afterwards
+
+- **A summary** with the map, stats, the elevation chart, splits by km or mile, and your pins.
+- **Export** as GPX (with waypoints) or GeoJSON, to share or to save in a folder.
+- **Health Connect** gets the session with its route, distance and climb if you ask, or after every activity if you turn that on. Footprint only writes; it reads nothing back.
+- **History** grouped by month, with weekly totals, a filter for runs or hikes, and search.
+
+### Keep it safe
+
+- **Backup to a folder** that Syncthing, Drive or Nextcloud keeps in sync, plus a dated copy to save anywhere. Restoring shows a preview first.
+
+## Private by design
+
+Footprint has no account, no analytics and no crash reporting, and it never sends your location anywhere. It goes online for only two things:
+
+- **Map tiles** from OpenFreeMap and terrain tiles from the public Terrain Tiles bucket. These are fetched for the area on screen, like any map.
+- **BRouter**, only if you switch on online trail-finding. It is sent the two points of the leg you are planning.
+
+Android's Auto Backup is turned off, so tracks are not copied to Google. They leave the phone only as a backup, an export or a Health Connect entry that you chose.
+
+## The Dusk & Dawn apps
+
+Footprint is one of the apps by Mehul Sen that share one design system, [Editorial Dusk & Dawn](https://github.com/not-mehul/dusk-dawn), and a common link scheme: `footprint://open` brings it to the front.
+
+| App | What it is for |
+|---|---|
+| [Waymark](https://github.com/not-mehul/Waymark) | Your whole trip, offline: flights, stays, plans and costs on one timeline |
+| [BookShelf](https://github.com/not-mehul/BookShelf) | Books, films, shows and the lines worth keeping |
+| [Ledger](https://github.com/not-mehul/Ledger) | A record of cities, scored on what matters to you |
+| [Rosetta](https://github.com/not-mehul/Rosetta) | A quiet library and reader for books, papers and notes |
+| [Mise](https://github.com/not-mehul/Mise) | Recipes from anywhere, cooked one step at a time |
+| [Habitual](https://github.com/not-mehul/Habitual) | The upkeep of a life, kept as a long game |
+| [Footprint](https://github.com/not-mehul/Footprint) | A private companion for runs and hikes |
+
+## Build from source
+
+Svelte 5 and TypeScript, built by Vite, in a Capacitor 8 app for Android, with a Kotlin plugin for recording, alerts and Health Connect. You need Node 22.12 or later, JDK 21 and the Android SDK (or Android Studio).
+
+```sh
+npm install
+npm run dev          # the web build: records from the browser's location while the page is open
+npm run check        # tokens, lint, types and unit tests
+npm run test:e2e     # the production build in Chromium at phone size, axe included
+npm run android      # build, sync and open Android Studio
+cd android && ./gradlew testDebugUnitTest lintDebug   # the Kotlin side
+```
+
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the layout and the tests. [RELEASING.md](RELEASING.md) covers signed releases.
+
+## Credits
+
+Footprint is designed and built by **Mehul Sen** ([@not-mehul](https://github.com/not-mehul)).
+
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), served by [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org) schema.
+- Terrain: Mapzen's Terrain Tiles, from the [AWS Open Data](https://registry.opendata.aws/terrain-tiles/) bucket.
+- Maps drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause); contours with maplibre-contour; offline map files with [PMTiles](https://protomaps.com/docs/pmtiles).
+- Online trail-finding, when switched on: [BRouter](https://brouter.de).
+- Icons: [Lucide](https://lucide.dev), ISC.
+- Fonts and design: Fraunces (SIL Open Font License) through [dusk-dawn](https://github.com/not-mehul/dusk-dawn).
+
+## Licence
+
+[MIT](LICENSE) © 2026 Mehul Sen.

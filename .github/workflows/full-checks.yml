@@ -1,0 +1,38 @@
+name: Full checks
+
+# The Android build, run by hand from the Actions tab ("Run workflow") before a
+# release or after touching native code. Nothing here runs on push.
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android build, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: npm run sync
+      # The JVM tests include GuideTest, the same cases as the page's
+      # navigation tests: the service and the page must agree on alerts.
+      - name: Unit tests, lint and both builds
+        working-directory: android
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-reports
+          path: |
+            android/app/build/reports/
+            android/app/build/outputs/apk/debug/app-debug.apk

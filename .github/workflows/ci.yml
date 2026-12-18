@@ -1,0 +1,40 @@
+name: CI
+
+# One quick job on pull requests and on pushes to main: tokens, lint, types,
+# the unit suite, then a production build and the Playwright tests against it,
+# the same as the other apps. The heavier suites (the Android builds and the
+# emulator) live in full-checks.yml and run only when started by hand from the
+# Actions tab. Releases run their own checks in release.yml.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      # Builds the app, then runs the end-to-end tests against it.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/

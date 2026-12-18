@@ -1,0 +1,59 @@
+# Developing Footprint
+
+Footprint is built like the other Dusk & Dawn apps. The UI is a Svelte 5 page, a Capacitor 8 Android shell hosts it, and a Kotlin plugin does what a WebView can't. The draft plan ([BUILD_PLAN.md](BUILD_PLAN.md)) describes a Kotlin and Compose app. This one keeps the plan's features and data model, and puts them on the shared stack so it looks and behaves like its siblings.
+
+## Layout
+
+| Where | What |
+|---|---|
+| `src/domain/` | Pure logic with no DOM, tested in `tests/unit`. Covers the model (ActivitySession, TrackPoint, Waypoint, PlannedRoute), geometry, track smoothing, stats and splits, route following and turns (`navigation.ts`), GPX/KML/GeoJSON (`formats.ts`), units, settings, backup format, tile maths and the offline trail router (`router.ts`) |
+| `src/db/` | IndexedDB through Dexie: sessions, points, waypoints, routes, settings, map packs; and the tile cache in a database of its own |
+| `src/map/` | MapLibre: the style (OpenFreeMap vector tiles, terrain, contours, hillshade), the `fp://` protocol that serves tiles from the cache or a map file, downloads, PMTiles/MBTiles, and trail-finding for the planner (`trails.ts`) |
+| `src/platform/` | What differs between the browser and the phone: where points come from (`tracker.ts`), the native plugin's interface (`native.ts`), alerts, files, links, the screen |
+| `src/state/` | Runes state: the recorder, the UI, downloads, backup, and the actions the screens call |
+| `src/components/` | The four sections (Map, Activities, Routes, Offline) and the full screens (live, summary, route, planner, area, settings) |
+| `android/` | The Capacitor shell. `FootprintPlugin.kt` is the plugin; `tracking/` is the foreground service; `nav/Guide.kt` ports `navigation.ts`; `health/` writes to Health Connect; `maps/` reads map files |
+
+## How recording works
+
+On the phone, `TrackingService` is a foreground service of type location. The page starts it while it is on screen, so "while using the app" location permission is enough; Footprint never asks for background location.
+
+- **Storage.** Each fix goes first into the service's own SQLite store (`PointStore`). It is sent to the page only while the page is awake. When the page wakes it drains what it missed (`drainPoints`), stores the points in IndexedDB, and acknowledges them (`ackPoints`). Only then does the service forget them.
+- **Saved state.** The recording's state is saved in SharedPreferences on every change (`Tracking`). If Android stops the service and restarts it, recording carries on where it left off. If Android can't restart it, the page finds the activity paused and offers to carry on.
+- **Fix rate.** GPS fixes come every second, or every 5 s in Battery Saver. After 30 s within about 12 m of one spot they slow to 15 s, or 30 s in Battery Saver (`Cadence`).
+- **Heights.** Where the phone has a barometer, height comes from air pressure, levelled by a slowly forgetting average of GPS's disagreement (`Altitude`). On Android 14+ GPS height is converted to height above sea level first.
+- **Route alerts.** The service runs the same route guide as the page (`Guide.kt` against `navigation.ts`), so alerts come with the screen off. It vibrates and beeps in the patterns of `src/platform/alerts.ts`, and posts a heads-up notification. The page stays quiet on the phone so nothing is said twice.
+
+In the browser, `tracker.ts` records from the Geolocation API for as long as the page is open. This is enough for development and the end-to-end tests.
+
+## Where it reads the plan differently
+
+- **Stack.** The plan describes Kotlin, Compose and Room. Footprint uses Svelte, Capacitor and IndexedDB, plus a Kotlin plugin for the service, as the six sibling apps do. The plan's data model is kept field for field.
+- **Location.** Footprint uses the platform's own LocationManager (the GPS, else the platform's fused provider) instead of Play services' FusedLocationProvider. It needs no Google services, which suits a privacy-first app.
+- **Stationary detection.** This uses GPS fixes staying within a few metres for 30 s, instead of the accelerometer or step detector. It needs no extra sensor permission, and it decides on the same fixes the track is made of.
+- **No pure black.** Battery Saver keeps to Dusk, the dark theme, whose surfaces are near-black. The design system has no pure black theme, and its contrast checks cover only Dusk and Dawn.
+- **Auto-pause.** The settings have no auto-pause. Moving time already leaves out the stops, and a recording that pauses itself loses the start of the next stretch.
+- **Snap-to-trail** runs on the phone with an A* search over trails in cached OpenMapTiles z14 tiles. BRouter is only used online, when the person switches on "Online trail-finding", and is sent only the two points of a leg.
+- **Map files.** `.mbtiles` opens only in the Android app (it needs SQLite). Vector map files must use the OpenMapTiles schema, because that is what the style draws.
+- **Health Connect** gets the session, its route, its distance and its climb, as the plan asks. Footprint asks only for write permissions.
+
+## Tests
+
+```sh
+npm run check       # dusk-dawn contrast, eslint + no literal colours, svelte-check, vitest
+npm run test:e2e    # vite build, then Playwright (Pixel 7) with axe in both themes
+cd android && ./gradlew testDebugUnitTest lintDebug assembleRelease
+```
+
+- `tests/unit` covers geometry, smoothing, stats and splits, navigation, formats, units, the router, and the IndexedDB store (with fake-indexeddb).
+- `tests/e2e` drives the production build with a simulated GPS. It records a run, imports the fixture GPX as a route and as an activity, deletes with undo, plans a freehand route, changes settings, and sizes an offline area. It also runs axe on every section in both themes. Map tiles are refused, as if there were no signal.
+- `android/app/src/test` runs on the JVM:
+  - `GuideTest` repeats the cases of `navigation.test.ts`.
+  - `TrackingLogicTest` covers the fix cadence, barometer fusion, the notification's odometer and saved state.
+  - `MapPacksTest` covers map file detection.
+
+The service, Health Connect and the file pickers need a phone. They are not exercised by CI.
+
+## Icons
+
+`assets/icon-source.svg` is the master icon. `npm run icons` renders the Android launcher icons from it (whole tile, adaptive foreground, themed monochrome) and copies it to `public/favicon.svg`.
