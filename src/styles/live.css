@@ -1,19 +1,49 @@
 /* ─── The live screen ─────────────────────────────────────────── */
+/* A column the height of the screen under the header: the map flexes, the
+   figures and the docked controls keep their size, so Pause and Finish are
+   on screen at any phone height without scrolling. */
 
 .live {
+  --live-top: 2.5rem;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  height: calc(100dvh - var(--inset-top) - var(--inset-bottom) - var(--live-top) - 64px - var(--space-4));
+  min-height: 30rem;
 }
-.live-title {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+@media (min-width: 640px) {
+  .live {
+    --live-top: 4rem;
+  }
 }
-.live-title > span:first-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.live-map {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 9rem;
+}
+
+/* The header's status line: a recording dot, the state and the GPS fix. */
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--corner-full);
+  background: var(--accent-amber);
+  animation: rec-pulse 1.6s ease-in-out infinite;
+}
+.rec-dot.is-paused {
+  background: var(--text-faint);
+  animation: none;
+}
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot {
+    animation: none;
+  }
 }
 .live-state {
   color: var(--accent-amber);
@@ -21,18 +51,28 @@
 .live-state.is-paused {
   color: var(--text-dim);
 }
-.live-map {
-  height: 38dvh;
-  min-height: 14rem;
+.live-gps.is-weak {
+  color: var(--danger);
 }
-.live-banner .icon {
+
+/* An alert or the next turn, over the top of the map. */
+.live-alert {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  right: calc(44px + var(--space-3) * 2);
+  z-index: 2;
+  background: linear-gradient(var(--notice-bg), var(--notice-bg)), var(--modal-bg);
+  box-shadow: 0 6px 24px rgba(var(--shadow-rgb), calc(0.35 * var(--shadow-strength)));
+}
+.live-alert > .icon {
   color: var(--accent-amber);
 }
-.live-banner.is-error {
+.live-alert.is-off-route {
   border-color: rgba(var(--danger-rgb), 0.45);
-  background: var(--error-bg);
+  background: linear-gradient(var(--error-bg), var(--error-bg)), var(--modal-bg);
 }
-.live-banner.is-error .icon {
+.live-alert.is-off-route > .icon {
   color: var(--danger);
 }
 .live-next {
@@ -41,48 +81,41 @@
   gap: var(--space-2);
   color: var(--text-heading);
 }
-.live-next .icon {
+.live-next > .icon {
   color: var(--accent-sage);
 }
-.live-stats {
-  grid-template-columns: repeat(2, 1fr);
+
+/* The figures: three to read at a glance, and a strip of the rest that scrolls sideways. */
+.live-primary {
+  flex-shrink: 0;
 }
-.live-stats .is-hero {
-  grid-column: span 2;
+.live-more {
+  display: grid;
+  flex-shrink: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(6.25rem, 1fr);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
 }
-.live-stats > .stat-tile:last-child:nth-child(2n) {
-  grid-column: span 2;
+.live-more::-webkit-scrollbar {
+  display: none;
 }
-.live-stats .is-hero .t-stat {
-  font-size: 3rem;
-  line-height: 1;
+.live-more > * {
+  scroll-snap-align: start;
 }
-@media (min-width: 560px) {
-  .live-stats {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .live-stats .is-hero {
-    grid-column: span 4;
-  }
-  .live-stats > .stat-tile:last-child:nth-child(2n) {
-    grid-column: auto;
-  }
+.live-chart {
+  flex-shrink: 0;
 }
-.stat-minor {
-  font-size: 0.7em;
-  color: var(--text-dim);
+
+/* The controls dock at the column's foot. */
+.live .dock {
+  flex-shrink: 0;
+  margin-top: 0;
 }
-.live-controls {
-  display: flex;
-  gap: var(--space-3);
+.live-pin {
+  padding-inline: var(--space-4);
 }
-.live-controls .btn {
-  flex: 1;
-  min-height: 56px;
-}
-.live-controls .live-pin {
-  flex: 0 0 auto;
-}
-.live-hint {
-  text-align: center;
+.dock-actions .btn {
+  min-height: 52px;
 }

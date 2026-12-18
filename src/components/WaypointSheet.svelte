@@ -1,6 +1,7 @@
 <script lang="ts">
-  // A pin and its trail note (style.md §8.11): what kind it is (choice
-  // cards), a name and a note. New pins are kept with Save; a pin can be
+  // A pin and its trail note (style.md §8.11): what kind it is (a compact
+  // grid of six, icon over word, so the name and note are in view at once),
+  // a name and a note. New pins are kept with Save; a pin can be
   // deleted with Undo.
   import { deleteWaypoint, putWaypoint } from '../db/store';
   import { db } from '../db/database';
@@ -85,15 +86,16 @@
     {/if}
   {/snippet}
 
-  <span class="t-field-label" id="pinKindLabel">What’s here</span>
-  <div class="choice-grid pin-kinds" role="group" aria-labelledby="pinKindLabel">
-    {#each WAYPOINT_CATEGORIES as c (c)}
-      <button type="button" class="choice-card" aria-pressed={category === c} data-category={c} onclick={() => (category = c)}>
-        <Icon name={CATEGORY[c].icon} size={20} />
-        <span class="choice-card-title">{CATEGORY[c].label}</span>
-        <span class="choice-card-text">{CATEGORY[c].text}</span>
-      </button>
-    {/each}
+  <div class="field">
+    <span class="t-field-label" id="pinKindLabel">What’s here</span>
+    <div class="kind-grid" role="radiogroup" aria-labelledby="pinKindLabel">
+      {#each WAYPOINT_CATEGORIES as c (c)}
+        <button type="button" class="kind-option dd-pressable" class:is-hazard={c === 'hazard'} role="radio" aria-checked={category === c} data-category={c} title={CATEGORY[c].text} onclick={() => (category = c)}>
+          <Icon name={CATEGORY[c].icon} size={20} />
+          <span>{CATEGORY[c].label}</span>
+        </button>
+      {/each}
+    </div>
   </div>
 
   <label class="field">
@@ -102,7 +104,7 @@
   </label>
   <label class="field">
     <span class="t-field-label">Note</span>
-    <textarea class="textarea" id="pinNote" rows="3" maxlength="2000" placeholder="Flowing well in May; filter it." bind:value={note}></textarea>
+    <textarea class="textarea" id="pinNote" rows="2" maxlength="2000" placeholder="Flowing well in May; filter it." bind:value={note}></textarea>
   </label>
   <p class="t-data-small pin-where">
     {draft.latitude.toFixed(5)}, {draft.longitude.toFixed(5)}{#if draft.elevationMeters !== null}&nbsp;· {elevationValue(draft.elevationMeters, app.settings.units)} {elevationUnit(app.settings.units)}{/if}

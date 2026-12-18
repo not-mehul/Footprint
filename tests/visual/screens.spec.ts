@@ -40,6 +40,9 @@ for (const scheme of ['dark', 'light'] as const) {
   test(`first run, ${scheme}`, async ({ page, context }) => {
     await start(page, context, scheme);
     await snap(page, name('map'));
+    await page.click('#placePin');
+    await snap(page, name('map-placing'));
+    await page.click('#placePin');
     await page.click('#tab-activities');
     await snap(page, name('activities-empty'));
     await page.click('#tab-routes');
@@ -56,7 +59,11 @@ for (const scheme of ['dark', 'light'] as const) {
     await expect(page.locator('#liveDistance')).toBeVisible();
     await walk(page, context, 24);
     await snap(page, name('live'));
+    await page.click('#pauseActivity');
+    await snap(page, name('live-paused'));
     await page.click('#dropPin');
+    // The toast is hidden in these pictures, so its Edit is pressed directly.
+    await page.getByRole('button', { name: 'Edit' }).dispatchEvent('click');
     await snap(page, name('pin-sheet'));
   });
 
@@ -90,6 +97,14 @@ for (const scheme of ['dark', 'light'] as const) {
     await snap(page, name('route-choices'));
     await page.click('#choosePlan');
     await snap(page, name('planner'));
+  });
+
+  test(`first run without location, ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.route(/tiles\.openfreemap\.org|elevation-tiles-prod|brouter\.de/, (route) => route.abort());
+    await page.goto('/');
+    await expect(page.locator('#mapWelcome')).toBeVisible();
+    await snap(page, name('map-welcome'));
   });
 
   test(`offline maps, ${scheme}`, async ({ page, context }) => {

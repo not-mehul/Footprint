@@ -4,7 +4,7 @@
   // at once; holding it offers Run, Hike or following a route.
   import { boundsOf, type Bounds } from '../domain/geo';
   import { empty, line, lines, point } from '../map/geojson';
-  import { currentPosition, ensureLocation } from '../platform/tracker';
+  import { currentPosition, ensureLocation, locationState } from '../platform/tracker';
   import { app } from '../state/app.svelte';
   import { recorder } from '../state/recorder.svelte';
   import { ui } from '../state/ui.svelte';
@@ -40,28 +40,44 @@
     saveTimer = setTimeout(() => void app.set({ lastView: { center: view.center, zoom: Math.round(view.zoom * 10) / 10 } }), 800);
   }
 
-  async function locate() {
+  // A first run, with nowhere remembered and no route to show: find the
+  // walker once if location is already allowed, rather than open on the
+  // whole world; otherwise offer to.
+  let welcome = $state(false);
+  if (!center && !fit) {
+    void locationState().then((state) => {
+      if (state === 'granted') void locate(true);
+      else welcome = true;
+    });
+  }
+
+  async function locate(quiet = false) {
     if (locating) return;
     locating = true;
     try {
       const allowed = await ensureLocation();
       if (allowed !== 'granted') {
-        ui.notify('Footprint needs your location to show where you are.', 'info');
+        if (!quiet) ui.notify('Footprint needs your location to show where you are.', 'info');
         return;
       }
       const pos = await currentPosition();
       if (!pos) {
-        ui.notify('Couldn’t find your position. Try again under open sky.', 'info');
+        if (!quiet) ui.notify('Couldn’t find your position. Try again under open sky.', 'info');
         return;
       }
       here = { lon: pos.coords.longitude, lat: pos.coords.latitude, accuracy: pos.coords.accuracy };
       following = true;
+      welcome = false;
     } finally {
       locating = false;
     }
   }
 
+  // Dropping a pin: a cross shows the middle of the map, the map moves under
+  // it, and "Drop here" opens the pin's sheet.
+  let placing = $state(false);
   function dropPin(m: MapMove | null) {
+    placing = false;
     const at = m?.center ?? (position ? [position.lon, position.lat] : null);
     if (!at) return;
     ui.waypointDraft = { sessionId: null, routeId: null, latitude: at[1], longitude: at[0], elevationMeters: null };
@@ -78,6 +94,7 @@
 
 <div class="map-tab" id="view-map" role="tabpanel" aria-labelledby="tab-map">
   <MapView
+    emptyNotice={!placing && !welcome}
     label="Map"
     {overlays}
     {pins}
@@ -94,12 +111,28 @@
   >
     <div class="map-controls">
       <button type="button" class="btn-icon map-control" aria-label="Map layers" title="Map layers" onclick={() => (layersOpen = true)}><Icon name="layers" size={20} /></button>
-      <button type="button" class="btn-icon map-control" aria-label="Drop a pin at the centre" title="Drop a pin" onclick={() => dropPin(view)}><Icon name="mapPin" size={20} /></button>
-      <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} aria-label="Show where I am" title="Where am I" disabled={locating} onclick={locate}>
+      <button type="button" class="btn-icon map-control" class:is-on={placing} aria-pressed={placing} id="placePin" aria-label="Drop a pin" title="Drop a pin" onclick={() => (placing = !placing)}><Icon name="mapPin" size={20} /></button>
+      <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} aria-label="Show where I am" title="Where am I" disabled={locating} onclick={() => void locate()}>
         <Icon name="locateFixed" size={20} />
       </button>
     </div>
-    <span class="map-crosshair" aria-hidden="true"><Icon name="plus" size={18} /></span>
+    {#if placing}
+      <span class="map-crosshair" aria-hidden="true"><Icon name="plus" size={22} /></span>
+      <div class="map-card map-place" role="group" aria-label="Drop a pin">
+        <p class="t-body-small">Move the map until the cross is on the spot.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-muted" onclick={() => (placing = false)}>Cancel</button>
+          <button type="button" class="btn btn-primary" id="dropHere" onclick={() => dropPin(view)}>Drop here</button>
+        </div>
+      </div>
+    {:else if welcome}
+      <div class="map-card map-welcome" id="mapWelcome">
+        <Icon name="locateFixed" size={24} />
+        <p class="map-card-title">Where are you?</p>
+        <p class="t-body-small">The map opens where you are, ready to record.</p>
+        <button type="button" class="btn btn-secondary" id="showMe" disabled={locating} onclick={() => void locate()}>Show where I am</button>
+      </div>
+    {/if}
   </MapView>
 </div>
 

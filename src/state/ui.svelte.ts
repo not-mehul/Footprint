@@ -33,6 +33,8 @@ export interface Toast {
   key: number;
   action?: ToastAction;
   leaving?: boolean;
+  /** The navigation it was raised in: a toast without an action ends when its screen is left. */
+  visit: number;
 }
 
 export interface ConfirmRequest {
@@ -70,6 +72,8 @@ class UiState {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastKey = 0;
   private toastHolds = 0;
+  /** Counts navigations as they are asked for, before their transition runs. */
+  private visit = 0;
 
   get screen(): Screen | null {
     return this.screens[this.screens.length - 1] ?? null;
@@ -78,10 +82,12 @@ class UiState {
   /** Shows a section. Between sections nothing slides but the content (axisStage). */
   go(tab: Tab): void {
     if (this.screens.length) {
+      const visit = ++this.visit;
       void navigate('back', () => {
         this.screens = [];
         this.tab = tab;
         globalThis.scrollTo?.({ top: 0 });
+        this.leftScreen(visit);
       });
       return;
     }
@@ -95,25 +101,38 @@ class UiState {
 
   /** Opens a screen a level deeper; `replace` swaps the top one instead (Stop → summary). */
   open(screen: Screen, replace = false): void {
+    const visit = ++this.visit;
     void navigate('forward', () => {
       this.screens = replace ? [...this.screens.slice(0, -1), screen] : [...this.screens, screen];
       globalThis.scrollTo?.({ top: 0 });
+      this.leftScreen(visit);
     });
   }
 
   /** Back out of the top screen. */
   close(): void {
     if (!this.screens.length) return;
+    const visit = ++this.visit;
     void navigate('back', () => {
       this.screens = this.screens.slice(0, -1);
       globalThis.scrollTo?.({ top: 0 });
+      this.leftScreen(visit);
     });
+  }
+
+  /**
+   * A toast said about a screen goes with it, so a celebration doesn't follow
+   * the reader onto the next one. One with an action (Undo) stays its time.
+   */
+  private leftScreen(visit: number): void {
+    const toast = this.toast;
+    if (toast && !toast.action && !toast.leaving && toast.visit < visit) this.dismissToast(toast.key);
   }
 
   /** Shows one toast, replacing any current one. */
   notify(message: string, kind: ToastKind = 'info', action?: ToastAction): void {
     if (!this.toast?.leaving) this.toast?.action?.dismissed?.();
-    this.toast = { message, kind, key: ++this.toastKey, action };
+    this.toast = { message, kind, key: ++this.toastKey, action, visit: this.visit };
     this.resumeToast();
   }
 

@@ -30,6 +30,32 @@
   background: var(--modal-bg);
 }
 
+/* No map tiles in view: says so, over the top of the map, clear of its controls. */
+.map-blank {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  right: calc(44px + var(--space-3) * 2);
+  z-index: 2;
+  width: auto;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  /* The notice's tint over an opaque card, so the map doesn't show through the words. */
+  background: linear-gradient(var(--notice-bg), var(--notice-bg)), var(--modal-bg);
+  box-shadow: 0 6px 24px rgba(var(--shadow-rgb), calc(0.3 * var(--shadow-strength)));
+}
+.map-blank > .icon:first-child {
+  color: var(--accent-amber);
+}
+button.map-blank {
+  cursor: pointer;
+}
+button.map-blank > .icon:last-child {
+  margin-left: auto;
+  color: var(--text-faint);
+}
+
 /* The Map section fills the screen under the tabs. */
 .map-tab {
   height: calc(100dvh - var(--inset-top) - var(--inset-bottom) - var(--tabs-h, 4.5rem) - 12rem);
@@ -63,7 +89,7 @@
   left: 50%;
   z-index: 1;
   display: inline-flex;
-  color: var(--text-dim);
+  color: var(--accent-amber);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -139,4 +165,41 @@
   border-radius: var(--corner-md);
   background: rgba(var(--accent-amber-rgb), 0.06);
   pointer-events: none;
+}
+
+/* A card over the map: placing a pin, or a first run's "Show where I am". */
+.map-card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  background: var(--modal-bg);
+  color: var(--text-body);
+  box-shadow: 0 12px 40px rgba(var(--shadow-rgb), calc(0.4 * var(--shadow-strength)));
+}
+.map-place {
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+}
+.map-welcome {
+  top: 50%;
+  left: 50%;
+  width: min(20rem, calc(100% - 2 * var(--space-4)));
+  align-items: center;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.map-welcome > .icon {
+  color: var(--accent-amber);
+}
+.map-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-style: italic;
+  color: var(--text-heading);
 }

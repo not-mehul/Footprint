@@ -10,6 +10,7 @@ import { newId, type ActivityType, type Coord, type PlannedRoute, type Session, 
 import { computeStats, lineClimb, linesClimb } from '../domain/stats';
 import { splitUnit } from '../domain/units';
 import { Footprint, isNative } from '../platform/native';
+import { tick } from 'dusk-dawn';
 import { MIME, saveFile, shareFile } from '../platform/output';
 import { app } from './app.svelte';
 import { celebrateFinish } from './delight';
@@ -276,4 +277,35 @@ export async function sendToHealth(id: string, automatic = false): Promise<boole
     if (!automatic) ui.notify('Couldn’t reach Health Connect. The activity is safe here; try again.', 'error');
     return false;
   }
+}
+
+// ---------- pins ----------
+
+/**
+ * A pin dropped in one tap on the trail: a "Note" where the walker stands,
+ * kept at once, with Edit in the toast for a kind, a name or a note.
+ */
+export async function quickPin(at: { sessionId: string | null; routeId?: string | null; latitude: number; longitude: number; elevationMeters: number | null }): Promise<void> {
+  const now = Date.now();
+  const time = new Date(now).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const pin: Waypoint = {
+    id: newId(),
+    sessionId: at.sessionId,
+    routeId: at.routeId ?? null,
+    name: `Pin at ${time}`,
+    note: '',
+    category: 'general',
+    latitude: at.latitude,
+    longitude: at.longitude,
+    elevationMeters: at.elevationMeters,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await putWaypoint(pin);
+  await app.refresh();
+  tick();
+  ui.notify(`Pinned ${quote(pin.name)}.`, 'success', {
+    label: 'Edit',
+    run: () => (ui.waypointDraft = { id: pin.id, sessionId: pin.sessionId, routeId: pin.routeId, latitude: pin.latitude, longitude: pin.longitude, elevationMeters: pin.elevationMeters }),
+  });
 }

@@ -125,6 +125,13 @@ ol {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.figure-unit {
+  margin-left: 0.2em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
 .figure.is-hero .figure-value {
   font-size: 3.25rem;
   line-height: 1;

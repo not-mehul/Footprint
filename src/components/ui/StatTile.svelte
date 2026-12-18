@@ -7,6 +7,8 @@
   interface Props {
     label: string;
     value?: string;
+    /** Set small after the figure ("km", "/km"), where the label has no room for it. */
+    unit?: string;
     size?: 'hero' | 'primary' | 'secondary';
     /** Spans the whole row. */
     wide?: boolean;
@@ -17,12 +19,12 @@
     children?: Snippet;
   }
 
-  let { label, value = '', size = 'primary', wide = false, id, clock = false, children }: Props = $props();
+  let { label, value = '', unit, size = 'primary', wide = false, id, clock = false, children }: Props = $props();
 </script>
 
 <div class="stat-tile figure is-{size}" class:is-wide={wide}>
   <span class="t-stat figure-value" {id} data-clock={clock ? '' : undefined}>
-    {#if children}{@render children()}{:else}{value}{/if}
+    {#if children}{@render children()}{:else}{value}{/if}{#if unit && value !== '–'}<span class="figure-unit">{unit}</span>{/if}
   </span>
   <span class="t-field-label">{label}</span>
 </div>

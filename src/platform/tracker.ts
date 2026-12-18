@@ -196,6 +196,16 @@ export async function ensureLocation(): Promise<'granted' | 'denied' | 'prompt'>
   return new Promise((resolve) => navigator.geolocation.getCurrentPosition(() => resolve('granted'), (e) => resolve(e.code === e.PERMISSION_DENIED ? 'denied' : 'granted'), { timeout: 15_000 }));
 }
 
+/** Whether location is already allowed, without asking. */
+export async function locationState(): Promise<'granted' | 'denied' | 'prompt'> {
+  if (isNative()) {
+    const now = await Footprint.checkLocation().catch(() => null);
+    return now?.location === 'granted' ? 'granted' : now?.location === 'denied' ? 'denied' : 'prompt';
+  }
+  if (!navigator.geolocation) return 'denied';
+  return (await navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state).catch(() => null)) ?? 'prompt';
+}
+
 /** One position, for "centre on me" on the map. */
 export function currentPosition(): Promise<GeolocationPosition | null> {
   if (!navigator.geolocation) return Promise.resolve(null);

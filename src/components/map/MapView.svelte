@@ -13,7 +13,9 @@
   import { contourUrl, loadMapLibre } from '../../map/maplibre';
   import { buildStyle, OVERLAYS, type Overlay } from '../../map/style';
   import { CATEGORY } from '../../lib/categories';
+  import { online } from '../../map/tilecache';
   import { app } from '../../state/app.svelte';
+  import { ui } from '../../state/ui.svelte';
   import Icon from '../ui/Icon.svelte';
 
   export interface MapPin {
@@ -50,14 +52,34 @@
     /** The person moved the map themselves (to stop following). */
     onuserpan?: () => void;
     onready?: (map: MlMap) => void;
+    /** Says "No map saved here" where no map tiles drew (on by default for maps you can move). */
+    emptyNotice?: boolean;
     children?: Snippet;
   }
 
-  let { label, overlays = {}, pins = [], fit = null, follow = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, children }: Props = $props();
+  let { label, overlays = {}, pins = [], fit = null, follow = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, emptyNotice, children }: Props = $props();
 
   let container: HTMLDivElement;
   let map = $state.raw<MlMap | null>(null);
   let failed = $state(false);
+  /** Null until the view has settled; then whether any map tiles drew here, and whether there's a signal. */
+  let blank = $state.raw<{ online: boolean } | null>(null);
+  const showBlank = $derived(!!blank && (emptyNotice ?? !still));
+
+  /**
+   * Once everything in view has loaded: did any of the map's own layers draw
+   * a feature? Offline with nothing kept, none do, and the map would be a
+   * plain colour with no word of why. Zoomed out past countries there's
+   * little to draw anyway, so it doesn't say.
+   */
+  function checkBlank(m: MlMap) {
+    if (m.getZoom() < 6 || styleOptions.rasterPacks.length) {
+      blank = null;
+      return;
+    }
+    const ids = (m.getStyle().layers ?? []).filter((l) => 'source' in l && l.source === 'omt').map((l) => l.id);
+    blank = ids.length && m.queryRenderedFeatures({ layers: ids }).length === 0 ? { online: online() } : null;
+  }
 
   const saver = $derived(app.settings.batterySaver);
   const styleOptions = $derived({
@@ -112,7 +134,7 @@
     let gone = false;
     // Plain on purpose: markers are MapLibre's, not state to react to.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
-    const markers = new Map<string, { marker: Marker; icon: ReturnType<typeof mount> }>();
+    const markers = new Map<string, { marker: Marker; icon: ReturnType<typeof mount>; key: string }>();
     pinMarkers = markers;
     void loadMapLibre()
       .then((lib) => {
@@ -139,6 +161,7 @@
           map = m;
           onready?.(m!);
         });
+        m.on('idle', () => checkBlank(m!));
         m.on('moveend', () => {
           const c = m!.getCenter();
           const b = m!.getBounds();
@@ -192,7 +215,7 @@
   });
 
   // Pins, as HTML markers with the category's icon.
-  let pinMarkers = new Map<string, { marker: Marker; icon: ReturnType<typeof mount> }>();
+  let pinMarkers = new Map<string, { marker: Marker; icon: ReturnType<typeof mount>; key: string }>();
   $effect(() => {
     const m = map;
     const wanted = pins;
@@ -207,9 +230,14 @@
       }
       for (const pin of wanted) {
         const held = pinMarkers.get(pin.id);
-        if (held) {
+        if (held && held.key === `${pin.category}|${pin.name}`) {
           held.marker.setLngLat([pin.lon, pin.lat]);
           continue;
+        }
+        if (held) {
+          // Its kind or name changed: drawn afresh.
+          void unmount(held.icon);
+          held.marker.remove();
         }
         const el = document.createElement('button');
         el.type = 'button';
@@ -221,7 +249,7 @@
         });
         const icon = mount(Icon, { target: el, props: { name: CATEGORY[pin.category].icon, size: 14 } });
         const marker = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([pin.lon, pin.lat]).addTo(m);
-        pinMarkers.set(pin.id, { marker, icon });
+        pinMarkers.set(pin.id, { marker, icon, key: `${pin.category}|${pin.name}` });
       }
     });
   });
@@ -254,6 +282,25 @@
   <div class="map-canvas" bind:this={container}></div>
   {#if failed}
     <p class="map-failed t-hint">The map couldn’t load on this device. Everything else still works.</p>
+  {:else if showBlank && blank}
+    {#if blank.online}
+      <button type="button" class="notice map-blank" id="mapBlank" onclick={() => ui.open({ kind: 'area' })}>
+        <Icon name="cloudOff" size={20} />
+        <span class="notice-text">
+          <span class="notice-title">No map saved here</span>
+          <span class="notice-detail">Download this area to have it with no signal.</span>
+        </span>
+        <Icon name="chevronRight" size={18} />
+      </button>
+    {:else}
+      <p class="notice map-blank" id="mapBlank" role="status">
+        <Icon name="cloudOff" size={20} />
+        <span class="notice-text">
+          <span class="notice-title">No map saved here</span>
+          <span class="notice-detail">Your line and position still show. Download the area from Offline next time there’s a signal.</span>
+        </span>
+      </p>
+    {/if}
   {/if}
   {@render children?.()}
 </div>
