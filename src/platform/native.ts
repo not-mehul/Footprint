@@ -89,6 +89,13 @@ export interface FootprintPlugin {
   healthWrite(options: HealthActivity): Promise<{ written: boolean }>;
   healthOpenSettings(): Promise<void>;
 
+  /** The battery: 0–100, and whether it's charging. */
+  batteryStatus(): Promise<{ level: number; charging: boolean }>;
+  /** A reminder on the phone at a time (epoch ms), even with the app closed; replaces any earlier one. */
+  scheduleReminder(options: { at: number; title: string; text: string }): Promise<{ scheduled: boolean }>;
+  cancelReminder(): Promise<void>;
+
+  addListener(event: 'tripReminder', fn: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'points', fn: (e: { sessionId: string; points: NativePoint[] }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'trackingState', fn: (e: TrackingStatus & { reason?: string }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'openFile', fn: (e: { name: string; text: string }) => void): Promise<PluginListenerHandle>;

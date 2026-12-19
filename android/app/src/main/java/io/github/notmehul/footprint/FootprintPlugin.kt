@@ -4,8 +4,10 @@ import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -33,6 +35,7 @@ import io.github.notmehul.footprint.tracking.PointStore
 import io.github.notmehul.footprint.tracking.Tracking
 import io.github.notmehul.footprint.tracking.TrackingService
 import io.github.notmehul.footprint.tracking.TrackingState
+import io.github.notmehul.footprint.trip.TripReminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,6 +72,7 @@ class FootprintPlugin : Plugin(), Tracking.Listener {
     override fun load() {
         Tracking.listener = this
         TrackingService.createChannels(context)
+        TripReminder.createChannel(context)
         activity?.intent?.let { incoming(it) }
     }
 
@@ -411,7 +415,38 @@ class FootprintPlugin : Plugin(), Tracking.Listener {
      * handed to the page, which shows the import sheet (nothing is kept until
      * the person says so). Kept until the page is listening.
      */
+    // ---------- the trip plan, and the battery ----------
+
+    @PluginMethod
+    fun scheduleReminder(call: PluginCall) {
+        val at = call.getLong("at") ?: return call.reject("at is required")
+        val ok = TripReminder.schedule(context, at, call.getString("title") ?: "", call.getString("text") ?: "")
+        call.resolve(JSObject().put("scheduled", ok))
+    }
+
+    @PluginMethod
+    fun cancelReminder(call: PluginCall) {
+        TripReminder.cancel(context)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun batteryStatus(call: PluginCall) {
+        val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = sticky?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = sticky?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val status = sticky?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        if (level < 0 || scale <= 0) return call.reject("unknown")
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        call.resolve(JSObject().put("level", level * 100.0 / scale).put("charging", charging))
+    }
+
     private fun incoming(intent: Intent) {
+        if (intent.getBooleanExtra(TripReminder.EXTRA_OPEN, false)) {
+            activity?.intent = Intent(intent).apply { removeExtra(TripReminder.EXTRA_OPEN) }
+            notifyListeners("tripReminder", JSObject(), true)
+            return
+        }
         val uri: Uri = when (intent.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)

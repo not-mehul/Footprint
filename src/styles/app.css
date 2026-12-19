@@ -11,3 +11,19 @@
 @import './summary.css';
 @import './planner.css';
 @import './settings.css';
+
+/* The trip told to someone, above every section until you're back. */
+.trip-banner {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+.trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+.trip-actions .btn {
+  flex: 1;
+}

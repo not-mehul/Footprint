@@ -23,6 +23,7 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 - **With the screen off.** Recording runs in an Android foreground service with a notification that has Pause and Finish. Each point is stored as it arrives, so a crash or a flat battery loses nothing already recorded.
 - **Barometer heights** where the phone has a barometer, levelled against GPS. The climb counts the stairs, not GPS noise.
 - **Pins along the way:** water, camp, hazard, viewpoint, trailhead, or just a note.
+- **Battery left.** After ten minutes the live screen says how long the battery should last at the rate it's going, with a warning if that's before you'd finish the route.
 - **Battery Saver.** The GPS asks every 5 seconds instead of every second, and less often while you stand still. The app keeps to the Dusk theme and draws the map at a lower resolution without hillshade or 3D terrain. While you stand still for more than 30 seconds, it asks less often in either mode.
 
 ### Follow a route
@@ -71,9 +72,14 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 - **Export** as GPX (with waypoints) or GeoJSON, to share or to save in a folder.
 - **Health Connect** gets the session with its route, distance and climb if you ask, or after every activity if you turn that on. Footprint only writes; it reads nothing back.
 - **History** grouped by month, with weekly totals, a filter for runs or hikes, and search.
+- **Your record:** totals for each year and for all time, a month-by-month chart, and your longest, biggest climb and fastest 5 km and 10 km runs.
+- **Fix an activity:** change it from a run to a hike, trim the walk to the car off either end, split it in two, or join two into one. Undo takes any of these back.
+- **Photos** on an activity or a pin, placed on the map by where the photo says it was taken, or where you were on the track at the time.
+- **Lists:** Want to go, Favourites and your own lists, to filter the Routes tab. Each route shows the times you've done it, your best and your latest, and offers activities that went the same way to count.
 
 ### Keep it safe
 
+- **Tell someone you're going.** Before you set out, share the route, a map of it, when you're starting and when you'll be back, through any app on the phone. An optional reminder at that time asks whether you're back, with your position ready to send. No server is involved: the reminder is the phone's own.
 - **Backup to a folder** that Syncthing, Drive or Nextcloud keeps in sync, plus a dated copy to save anywhere. Restoring shows a preview first.
 
 ## Private by design
@@ -84,6 +90,8 @@ Footprint has no account, no analytics and no crash reporting, and it never send
 - **BRouter**, only if you switch on online trail-finding. It is sent the two points of the leg you are planning.
 - **Photon and Waymarked Trails**, only if you switch on online search. Photon is sent the words you type; Waymarked Trails the map area on screen, or the number of a trail you open.
 - **Open-Meteo**, only if you switch on the forecast. It is sent a route's start and highest point, rounded to about a kilometre.
+
+Photos stay on the phone. They're made smaller and saved again when added, which drops the camera's metadata; only the time and place are kept, and they go into backups with everything else.
 
 Android's Auto Backup is turned off, so tracks are not copied to Google. They leave the phone only as a backup, an export or a Health Connect entry that you chose.
 

@@ -70,6 +70,8 @@ class UiState {
   waypointDraft = $state.raw<WaypointDraft | null>(null);
   /** A file read in and waiting for the person to say what it becomes. */
   importing = $state.raw<{ name: string; text: string } | null>(null);
+  /** The trip plan's time to be back by has come: the banner says so. */
+  tripDue = $state(false);
   /** A restore preview is open for this backup text. */
   restoring = $state.raw<string | null>(null);
 

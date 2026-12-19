@@ -1,6 +1,6 @@
 # Features: what works, what doesn't, and the road to an AllTrails-class app
 
-**Status:** Phases A to D are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
+**Status:** Phases A to E are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
 
 The goal is AllTrails-like functionality without the social and crowdsourced parts. That means:
 
@@ -198,6 +198,15 @@ Done. Notes from building it:
    - Before setting out, share the route, a map image and the expected return time through the share sheet.
    - An optional local reminder: "You planned to be back by 18:00", with your coordinates ready to send.
    - A battery estimate on the live screen: "Battery lasts about 6 h at this rate".
+
+Done. Notes from building it:
+- **Lists** are their own table; Want to go and Favourites are fixed ids, so they need no setup and can't be deleted. The filter chips appear once there are three routes or any list in use. Favourite is a heart in the route header; the rest are under More.
+- **A route’s times** are the activities that followed it; only those that covered at least 80% of it can be the best. An activity that didn't follow it but went the same way (start within 300 m of either end, length within 20%, 85% of its line within 60 m of the route) is offered with "Count it".
+- **Records** are worked out when an activity is kept or edited and stored on it: the fastest 5 km and 10 km anywhere in a run, by a sliding window over the moving parts, pauses excluded.
+- **Editing an activity** rebuilds its figures, shape and records from the points that are left, and marks it as not yet sent to Health Connect. Joining keeps the earlier one; a split names its halves "(1)" and "(2)". Each can be undone.
+- **Photos** are saved again as JPEG at most 1600 px across, with a 320 px thumbnail, so the camera's EXIF goes. Where a photo has GPS in its EXIF, that place is used; otherwise its time is matched to the track; a photo on a pin goes on the pin. Backups carry them as data.
+- **The trip plan** is shared as text, a PNG of the route's map and the GPX. The time to be back by defaults to the estimate plus an hour or a quarter of it, whichever is more, rounded up to the quarter hour. On Android the reminder is an alarm allowed to fire while the phone is idle (Android may delay it by a few minutes; it needs no exact-alarm permission) that posts a notification, so it comes with the app closed; in a browser it fires only while the page is open. Either way, opening Footprint after that time shows the warning with I'm back and your position ready to send.
+- **The battery estimate** fits a straight line to readings taken each minute and needs ten minutes and a 2% drop before it says anything; it's hidden while charging.
 
 ## Out of scope
 

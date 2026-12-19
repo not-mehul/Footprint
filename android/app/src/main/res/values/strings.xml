@@ -7,6 +7,8 @@
     <string name="channel_recording">Recording</string>
     <string name="channel_recording_description">The activity being recorded, with Pause and Finish.</string>
     <string name="channel_guide">Route alerts</string>
+    <string name="channel_trip">Trip reminders</string>
+    <string name="channel_trip_description">The time you planned to be back by, with your position ready to send.</string>
     <string name="channel_guide_description">Off the route, back on it, a turn ahead, arrived.</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>

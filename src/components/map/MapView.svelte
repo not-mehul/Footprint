@@ -63,6 +63,9 @@
     clickLayers?: readonly string[];
     onfeatureclick?: (hit: MapHit) => void;
     onpinclick?: (id: string) => void;
+    /** Photos placed on the map, each a small round thumbnail. */
+    photos?: readonly { id: string; lon: number; lat: number; url: string }[];
+    onphotoclick?: (id: string) => void;
     onmove?: (view: MapMove) => void;
     /** The person moved the map themselves (to stop following). */
     onuserpan?: () => void;
@@ -77,7 +80,7 @@
     children?: Snippet;
   }
 
-  let { label, overlays = {}, pins = [], fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, clickLayers = [], onfeatureclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
+  let { label, overlays = {}, pins = [], photos = [], onphotoclick, fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, clickLayers = [], onfeatureclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
 
   let container: HTMLDivElement;
   let map = $state.raw<MlMap | null>(null);
@@ -297,6 +300,42 @@
     void OVERLAYS.map((id) => overlays[id]);
     void ends;
     if (map) applyOverlays(map);
+  });
+
+  // Photos, as round thumbnails. Bookkeeping, not state: nothing renders from it.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const photoMarkers = new Map<string, { marker: Marker; url: string }>();
+  $effect(() => {
+    const m = map;
+    const wanted = photos;
+    if (!m) return;
+    void loadMapLibre().then((lib) => {
+      const keep = new Set(wanted.map((p) => p.id));
+      for (const [id, held] of photoMarkers) {
+        if (keep.has(id)) continue;
+        held.marker.remove();
+        photoMarkers.delete(id);
+      }
+      for (const ph of wanted) {
+        const held = photoMarkers.get(ph.id);
+        if (held && held.url === ph.url) {
+          held.marker.setLngLat([ph.lon, ph.lat]);
+          continue;
+        }
+        held?.marker.remove();
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'map-photo';
+        el.setAttribute('aria-label', 'Photo');
+        el.style.backgroundImage = `url("${ph.url}")`;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onphotoclick?.(ph.id);
+        });
+        const marker = new lib.Marker({ element: el, anchor: 'center' }).setLngLat([ph.lon, ph.lat]).addTo(m);
+        photoMarkers.set(ph.id, { marker, url: ph.url });
+      }
+    });
   });
 
   // Pins, as HTML markers with the category's icon.

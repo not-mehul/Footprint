@@ -7,13 +7,13 @@ Footprint is built like the other Dusk & Dawn apps. The UI is a Svelte 5 page, a
 | Where | What |
 |---|---|
 | `src/domain/` | Pure logic with no DOM, tested in `tests/unit`. Covers the model (ActivitySession, TrackPoint, Waypoint, PlannedRoute), geometry, track smoothing, stats and splits, route following and turns (`navigation.ts`), GPX/KML/GeoJSON (`formats.ts`), units, settings, backup format, tile maths and the offline trail router (`router.ts`) |
-| `src/db/` | IndexedDB through Dexie: sessions, points, waypoints, routes, settings, map packs; and the tile cache in a database of its own |
+| `src/db/` | IndexedDB through Dexie: sessions, points, waypoints, routes, lists, photos (as blobs), settings, map packs; and the tile cache in a database of its own |
 | `src/online/` | The opt-in online services: Waymarked Trails, Photon and Open-Meteo, each sending only what its file header says |
 | `src/map/` | MapLibre: the style (OpenFreeMap vector tiles, terrain, contours, hillshade, satellite from EOX, POIs in `pois.ts`, the heatmap in `heat.ts`), the `fp://` protocol that serves tiles from the cache or a map file, downloads, PMTiles/MBTiles, and trail-finding for the planner (`trails.ts`) |
 | `src/platform/` | What differs between the browser and the phone: where points come from (`tracker.ts`), the native plugin's interface (`native.ts`), alerts, files, links, the screen |
 | `src/state/` | Runes state: the recorder, the UI, downloads, backup, and the actions the screens call |
 | `src/components/` | The four sections (Map, Activities, Routes, Offline) and the full screens (live, summary, route, planner, area, settings) |
-| `android/` | The Capacitor shell. `FootprintPlugin.kt` is the plugin; `tracking/` is the foreground service; `nav/Guide.kt` ports `navigation.ts`; `health/` writes to Health Connect; `maps/` reads map files |
+| `android/` | The Capacitor shell. `FootprintPlugin.kt` is the plugin; `tracking/` is the foreground service; `nav/Guide.kt` ports `navigation.ts`; `health/` writes to Health Connect; `maps/` reads map files; `trip/` is the trip plan's reminder, an AlarmManager alarm that posts a notification |
 
 ## How recording works
 
@@ -49,13 +49,14 @@ cd android && ./gradlew testDebugUnitTest lintDebug assembleRelease
 
 - `tests/unit` covers geometry, smoothing, stats and splits, navigation, formats, units, the router, and the IndexedDB store (with fake-indexeddb).
 - `tests/e2e` drives the production build with a simulated GPS. It records a run, imports the fixture GPX as a route and as an activity, deletes with undo, plans a freehand route, changes settings, and sizes an offline area. It also runs axe on every section in both themes. Map tiles are refused, as if there were no signal. `trail.spec.ts` checks that the live controls fit without scrolling, the one-tap pin and its Edit, the first run with and without location, the "no map saved here" notice, and placing a pin on the map.
+- `record.spec.ts` and `safety.spec.ts` cover lists and a route's times, editing an activity (type, trim, split, join), photos on an activity with undo, and a trip plan through to the overdue warning (the share sheet is stubbed).
 - `tests/visual` compares screenshots at a strict tolerance. Dates, clocks and toasts are masked or hidden. After a deliberate change, run `npm run test:visual:update` and look at every changed picture before committing.
 - `android/app/src/test` runs on the JVM:
   - `GuideTest` repeats the cases of `navigation.test.ts`.
   - `TrackingLogicTest` covers the fix cadence, barometer fusion, the notification's odometer and saved state.
   - `MapPacksTest` covers map file detection.
 
-The service, Health Connect and the file pickers need a phone. They are not exercised by CI.
+The service, Health Connect, the file pickers and the trip reminder's alarm need a phone. They are not exercised by CI.
 
 ## Icons
 

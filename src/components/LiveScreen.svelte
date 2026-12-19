@@ -28,6 +28,8 @@
   import Modal from './ui/Modal.svelte';
   import ScreenHeader from './ui/ScreenHeader.svelte';
   import StatGrid from './ui/StatGrid.svelte';
+  import { battery } from '../state/battery.svelte';
+  import { batteryWords } from '../domain/battery';
   import StatTile from './ui/StatTile.svelte';
 
   const units = $derived(app.settings.units);
@@ -44,6 +46,14 @@
   const following = $derived(followMode !== 'off');
   let heading = $state<number | null>(null);
   $effect(() => watchHeading((h) => (heading = h)));
+  // The battery, a reading a minute, for how long it lasts at this rate.
+  $effect(() => {
+    const id = recorder.session?.id;
+    if (!id) return;
+    void battery.sample(id);
+    const t = setInterval(() => void battery.sample(id), 60_000);
+    return () => clearInterval(t);
+  });
   function cycleFollow() {
     followMode = followMode === 'off' ? 'follow' : followMode === 'follow' && heading !== null ? 'heading' : followMode === 'follow' ? 'off' : 'off';
   }
@@ -191,6 +201,8 @@
     const acc = Math.round(last.accuracyMeters);
     return acc > 35 ? { text: `Weak GPS ±${acc} m`, weak: true } : { text: `GPS ±${acc} m`, weak: false };
   });
+  /** At this rate the battery runs out before the route's finish. */
+  const batteryShort = $derived(battery.leftMs !== null && !!finishAt && Date.now() + battery.leftMs < finishAt);
 </script>
 
 <ScreenHeader title={session?.name ?? 'Recording'} onback={() => ui.close()} backLabel="Back (keeps recording)">
@@ -235,6 +247,11 @@
           <Icon name={isLeft(guide.nextTurn.turn) ? 'cornerUpLeft' : 'cornerUpRight'} size={18} />
           {turnWords(guide.nextTurn.turn.direction)} in {shortDistance(guide.nextTurn.distance, units)}
         </p>
+      {:else if batteryShort}
+        <p class="map-status live-next t-body-small" id="batteryShort">
+          <Icon name="battery" size={18} />
+          The battery may not last to the finish{app.settings.batterySaver ? '' : '; Battery Saver stretches it'}
+        </p>
       {:else if afterDark && sun?.sunset}
         <p class="map-status live-next t-body-small" id="daylight">
           <Icon name="sunset" size={18} />
@@ -270,6 +287,9 @@
     <StatTile size="secondary" label="Moving" value={formatDuration(s?.movingMs ?? 0)} />
     <StatTile size="secondary" label="Height" unit={elevationUnit(units)} value={formatClimb(s?.altitude, units)} />
     <StatTile size="secondary" label="Grade" value={formatGrade(s?.grade)} />
+    {#if battery.leftMs !== null}
+      <StatTile size="secondary" label="Battery lasts" value={batteryWords(battery.leftMs).replace('about ', '≈')} id="batteryLeft" />
+    {/if}
     {#if sun && (sun.dark ? sun.sunrise : sun.sunset)}
       <StatTile size="secondary" label={sun.dark ? 'Sunrise' : 'Sunset'} clock value={formatClock((sun.dark ? sun.sunrise : sun.sunset)!)} />
     {/if}

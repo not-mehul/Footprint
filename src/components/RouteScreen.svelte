@@ -22,6 +22,11 @@
   import { followedRoute } from '../domain/record';
   import { linkToRoute, makeList, toggleList } from '../state/record';
   import { fillShapes } from '../state/shapes';
+  import { routeToGpx, fileName } from '../domain/formats';
+  import { defaultBackBy, hhmm, timeToday, tripMessage } from '../domain/trip';
+  import { shareWithFiles } from '../platform/output';
+  import { endTrip, startTrip } from '../state/trip';
+  import type { Map as MlMap } from 'maplibre-gl';
   import MapView from './map/MapView.svelte';
   import ActionBar from './ui/ActionBar.svelte';
   import ExportActions from './ui/ExportActions.svelte';
@@ -113,6 +118,71 @@
   });
   const offers = $derived(route ? app.sessions.filter((s) => !s.routeId && s.shape && followedRoute(s.shape, s.totalDistanceMeters, route!.coordinates, route!.distanceMeters)).slice(0, 3) : []);
 
+  // Telling someone before setting out: when, back by when, the route and a map; then a reminder.
+  let mapRef: MlMap | null = null;
+  let tripOpen = $state(false);
+  let tripStart = $state('');
+  let tripBack = $state('');
+  let tripReminder = $state(true);
+  const tripHere = $derived(app.settings.trip?.routeId === id ? app.settings.trip : null);
+  function planTrip() {
+    menuOpen = false;
+    const now = Date.now();
+    tripStart = hhmm(now);
+    tripBack = hhmm(defaultBackBy(now, estimate));
+    tripReminder = true;
+    tripOpen = true;
+  }
+  const tripTimes = $derived.by(() => {
+    const start = timeToday(tripStart);
+    let back = timeToday(tripBack, start ?? Date.now());
+    if (start !== null && back !== null && back <= start) back += 86_400_000;
+    return start !== null && back !== null ? { start, back } : null;
+  });
+  /** The map as it is now, as a picture; null if it can't be had. */
+  function mapPicture(): Promise<Blob | null> {
+    const m = mapRef;
+    if (!m) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const done = setTimeout(() => resolve(null), 2000);
+      m.once('render', () => {
+        try {
+          m.getCanvas().toBlob((b) => { clearTimeout(done); resolve(b); }, 'image/png');
+        } catch {
+          clearTimeout(done);
+          resolve(null);
+        }
+      });
+      m.triggerRepaint();
+    });
+  }
+  async function shareTrip() {
+    if (!route || !tripTimes) return;
+    const { start, back } = tripTimes;
+    const climb = hasHeights && route.elevationGainMeters >= 1 ? `${elevationValue(route.elevationGainMeters, units)} ${elevationUnit(units)}` : null;
+    const first = route.coordinates[0];
+    const text = tripMessage({
+      name: route.name,
+      distance: `${distanceValue(route.distanceMeters, units)} ${distanceUnit(units)}`,
+      climb,
+      duration: formatDurationWords(estimate),
+      start: formatClock(start),
+      backBy: formatClock(back),
+      startAt: first ? [first[1], first[0]] : null,
+    });
+    const files: { name: string; blob: Blob }[] = [{ name: fileName(route.name, route.createdAt, 'gpx'), blob: new Blob([routeToGpx(route, waypoints)], { type: 'application/gpx+xml' }) }];
+    const picture = await mapPicture();
+    if (picture) files.unshift({ name: 'map.png', blob: picture });
+    const how = await shareWithFiles(`Trip: ${route.name}`, text, files);
+    if (how === 'cancelled' || how === 'failed') {
+      if (how === 'failed') ui.notify('Couldn’t share it from here.', 'error');
+      return;
+    }
+    if (how === 'copied') ui.notify('The message is copied, ready to paste.', 'success');
+    await startTrip({ routeId: id, name: route.name, startAt: start, backBy: back, reminder: tripReminder });
+    tripOpen = false;
+  }
+
   async function follow() {
     if (recorder.active) {
       await recorder.follow(id);
@@ -172,7 +242,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates), cursor }} {pins} {fit} still onpinclick={openPin} />
+        <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates), cursor }} {pins} {fit} still onpinclick={openPin} onready={(m) => (mapRef = m)} />
       </div>
     </div>
 
@@ -273,6 +343,18 @@
         </button>
       </li>
       <li>
+        {#if tripHere}
+          <button type="button" class="menu-row" id="planTrip" onclick={() => run(endTrip)}>
+            <Icon name="check" size={20} /><span class="menu-row-text">I’m back</span>
+            <span class="menu-row-value">Due {formatClock(tripHere.backBy)}</span>
+          </button>
+        {:else}
+          <button type="button" class="menu-row" id="planTrip" onclick={planTrip}>
+            <Icon name="messageSquare" size={20} /><span class="menu-row-text">Tell someone you’re going</span><Icon name="chevronRight" size={18} />
+          </button>
+        {/if}
+      </li>
+      <li>
         <button type="button" class="menu-row" id="reverseRoute" onclick={() => run(() => reverseRoute(id))}>
           <Icon name="arrowLeftRight" size={20} /><span class="menu-row-text">Reverse direction</span>
         </button>
@@ -315,6 +397,31 @@
       </label>
       <button type="submit" class="btn btn-secondary" id="addNewList" disabled={!newList.trim()}><Icon name="plus" size={16} />Add</button>
     </form>
+  </Modal>
+{/if}
+
+{#if tripOpen && route}
+  <Modal title="Tell someone you’re going" closeLabel="Close" onclose={() => (tripOpen = false)}>
+    <p class="t-hint">The route, a map and when to expect you, sent the way you choose. Footprint keeps nothing of it but the time.</p>
+    <div class="trip-times">
+      <label class="field">
+        <span class="t-field-label">Starting</span>
+        <input class="input" id="tripStart" type="time" bind:value={tripStart} />
+      </label>
+      <label class="field">
+        <span class="t-field-label">Back by</span>
+        <input class="input" id="tripBackBy" type="time" bind:value={tripBack} />
+      </label>
+    </div>
+    <p class="t-hint">About {formatDurationWords(estimate)} {type === 'run' ? 'running' : 'walking'}, with time to spare.</p>
+    <label class="trip-remind">
+      <input type="checkbox" class="check" id="tripReminder" bind:checked={tripReminder} />
+      <span>Remind me at that time, in case I forget to say I’m back</span>
+    </label>
+    <div class="btn-row">
+      <button type="button" class="btn btn-muted" onclick={() => (tripOpen = false)}>Cancel</button>
+      <button type="button" class="btn btn-primary" id="shareTrip" disabled={!tripTimes} onclick={() => void shareTrip()}><Icon name="share" size={16} />Share</button>
+    </div>
   </Modal>
 {/if}
 

@@ -3,7 +3,10 @@
   // grid of six, icon over word, so the name and note are in view at once),
   // a name and a note. New pins are kept with Save; a pin can be
   // deleted with Undo.
-  import { deleteWaypoint, putWaypoint } from '../db/store';
+  import { deleteWaypoint, putPhoto, putWaypoint, waypointPhotos } from '../db/store';
+  import type { Photo } from '../domain/model';
+  import { addPhotos, PhotoUrls } from '../state/photos';
+  import PhotoStrip from './PhotoStrip.svelte';
   import { db } from '../db/database';
   import { newId, WAYPOINT_CATEGORIES, type Waypoint, type WaypointCategory } from '../domain/model';
   import { elevationUnit, elevationValue } from '../domain/units';
@@ -35,6 +38,26 @@
         note = w.note;
       });
   });
+
+  // A kept pin's photos.
+  let photos = $state.raw<Photo[]>([]);
+  let photoOpen = $state<string | null>(null);
+  let addingPhotos = $state(false);
+  const urls = new PhotoUrls();
+  $effect(() => () => urls.clear());
+  $effect(() => {
+    void app.revision;
+    if (existing) void waypointPhotos(existing.id).then((p) => (photos = p));
+  });
+  const urlOf = (p: Photo, which: 'thumb' | 'image') => urls.get(`${p.id}:${which}`, which === 'thumb' ? p.thumb : p.image);
+  async function keepPhotos(files: File[]) {
+    addingPhotos = true;
+    try {
+      await addPhotos(files, { waypoint: existing });
+    } finally {
+      addingPhotos = false;
+    }
+  }
 
   function close() {
     ui.waypointDraft = null;
@@ -74,10 +97,19 @@
   async function remove() {
     const w = existing;
     if (!w) return;
+    const held = await waypointPhotos(w.id);
     await deleteWaypoint(w.id);
     await app.refresh();
     close();
-    ui.notify(`Deleted “${w.name}”.`, 'info', { label: 'Undo', run: () => void putWaypoint(w).then(() => app.refresh()) });
+    ui.notify(`Deleted “${w.name}”.`, 'info', {
+      label: 'Undo',
+      run: () =>
+        void (async () => {
+          await putWaypoint(w);
+          for (const p of held) await putPhoto(p);
+          await app.refresh();
+        })(),
+    });
   }
 </script>
 
@@ -108,6 +140,12 @@
     <span class="t-field-label">Note</span>
     <textarea class="textarea" id="pinNote" rows="2" maxlength="2000" placeholder="Flowing well in May; filter it." bind:value={note}></textarea>
   </label>
+  {#if existing}
+    <div class="field">
+      <span class="t-field-label">Photos</span>
+      <PhotoStrip {photos} {urlOf} onadd={(f) => void keepPhotos(f)} open={photoOpen} onopen={(pid) => (photoOpen = pid)} busy={addingPhotos} />
+    </div>
+  {/if}
   <p class="t-data-small pin-where">
     {draft.latitude.toFixed(5)}, {draft.longitude.toFixed(5)}{#if draft.elevationMeters !== null}&nbsp;· {elevationValue(draft.elevationMeters, app.settings.units)} {elevationUnit(app.settings.units)}{/if}
   </p>

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { batteryLeftMs, batteryWords } from '../../src/domain/battery';
+import { defaultBackBy, timeToday, tripMessage } from '../../src/domain/trip';
 import { destination } from '../../src/domain/geo';
 import type { Session, TrackPoint } from '../../src/domain/model';
 import { bestEffort, byMonth, byYear, followedRoute, joinPoints, records, splitPoints, totals, trimPoints } from '../../src/domain/record';
@@ -86,5 +88,43 @@ describe('your record', () => {
     const again = joinPoints(b, a, 'k');
     expect(again).toHaveLength(101);
     expect(new Set(again.map((p) => p.segment)).size).toBe(1);
+  });
+});
+
+describe('the battery', () => {
+  const MIN = 60_000;
+  it('says how long it lasts at the recent rate', () => {
+    // 1% every 3 minutes from 80%: 80 × 3 min = 4 h left at 80%... at the last reading, 70% → 3.5 h.
+    const r = Array.from({ length: 11 }, (_, i) => ({ t: i * 3 * MIN, level: 0.8 - i * 0.01, charging: false }));
+    expect(batteryLeftMs(r)! / 3_600_000).toBeCloseTo(3.5, 1);
+    expect(batteryWords(batteryLeftMs(r)!)).toBe('about 3½ h');
+  });
+
+  it('waits for a real drop, and says nothing while charging', () => {
+    expect(batteryLeftMs([{ t: 0, level: 0.8, charging: false }, { t: 20 * MIN, level: 0.795, charging: false }])).toBeNull();
+    expect(batteryLeftMs([{ t: 0, level: 0.8, charging: false }, { t: 5 * MIN, level: 0.7, charging: false }])).toBeNull();
+    expect(batteryLeftMs([{ t: 0, level: 0.8, charging: false }, { t: 20 * MIN, level: 0.7, charging: true }])).toBeNull();
+    expect(batteryWords(20 * MIN)).toBe('about 20 min');
+  });
+});
+
+describe('the trip plan', () => {
+  it('gives a time to be back by with a margin, on the quarter hour', () => {
+    const start = new Date(2026, 5, 1, 9, 5).getTime();
+    expect(new Date(defaultBackBy(start, 3 * 3_600_000)).getHours()).toBe(13);
+    expect(new Date(defaultBackBy(start, 3 * 3_600_000)).getMinutes()).toBe(15);
+    // 8 h: a quarter of it, 2 h.
+    expect(new Date(defaultBackBy(start, 8 * 3_600_000)).getHours()).toBe(19);
+  });
+  it('reads a clock time as today, or tomorrow when it has passed', () => {
+    const now = new Date(2026, 5, 1, 22, 0).getTime();
+    expect(new Date(timeToday('23:30', now)!).getDate()).toBe(1);
+    expect(new Date(timeToday('06:00', now)!).getDate()).toBe(2);
+    expect(timeToday('nope', now)).toBeNull();
+  });
+  it('says what, where and when', () => {
+    const m = tripMessage({ name: 'Cairn loop', distance: '6.8 km', climb: '565 m', duration: '3 h', start: '09:00', backBy: '13:15', startAt: [57.1, -3.6] });
+    expect(m).toContain('back by 13:15');
+    expect(m).toContain('mlat=57.10000&mlon=-3.60000');
   });
 });

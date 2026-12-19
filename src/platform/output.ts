@@ -71,3 +71,32 @@ export async function copyText(text: string): Promise<boolean> {
     return false;
   }
 }
+
+function base64Of(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
+    r.onerror = () => reject(r.error ?? new Error('unreadable'));
+    r.readAsDataURL(blob);
+  });
+}
+
+/** Text with files (a map image, a GPX) to the share sheet; the text alone where files can't go. */
+export async function shareWithFiles(title: string, text: string, files: readonly { name: string; blob: Blob }[]): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const uris: string[] = [];
+      for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: await base64Of(f.blob), directory: Directory.Cache })).uri);
+      await Share.share({ title, text, files: uris });
+      return 'shared';
+    }
+    const asFiles = files.map((f) => new File([f.blob], f.name, { type: f.blob.type }));
+    if (navigator.canShare?.({ files: asFiles })) {
+      await navigator.share({ title, text, files: asFiles });
+      return 'shared';
+    }
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError' || /cancel/i.test(String((err as Error)?.message))) return 'cancelled';
+  }
+  return shareText(title, text);
+}

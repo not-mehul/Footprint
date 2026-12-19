@@ -54,9 +54,12 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
     await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
     await expect(page.locator('.planner-map[data-points="2"]')).toBeAttached();
-    await page.waitForTimeout(300);
-    await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
-    await expect(page.locator('#pointCard')).toBeVisible();
+    // The second point, once the map has drawn it; a busy machine can take a moment.
+    await expect(async () => {
+      await page.waitForTimeout(300);
+      await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
+      await expect(page.locator('#pointCard')).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await axe(page, 'planner, a point');
     await page.click('#planTools');
     await axe(page, 'planner tools');

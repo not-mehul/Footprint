@@ -116,6 +116,11 @@
             android:foregroundServiceType="location"
             android:exported="false" />
 
+        <!-- The trip plan's "back by" reminder (trip/TripReminder.kt). -->
+        <receiver
+            android:name=".trip.TripReminder$Receiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

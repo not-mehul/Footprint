@@ -150,6 +150,22 @@ button.map-blank > .icon:last-child {
   outline-offset: 2px;
 }
 
+/* A photo on the map: its thumbnail in a ring. */
+.map-photo {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--modal-bg);
+  border-radius: var(--corner-full);
+  background: var(--panel-bg) center / cover no-repeat;
+  box-shadow: 0 0 0 1.5px var(--accent-amber);
+  cursor: pointer;
+}
+.map-photo:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
 /* MapLibre's own controls, in the theme. */
 .maplibregl-ctrl-attrib,
 .maplibregl-ctrl-attrib.maplibregl-compact {

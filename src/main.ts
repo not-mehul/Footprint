@@ -11,6 +11,9 @@ import { trimBrowsedTiles } from './map/tilecache';
 import { sayGuideEvent, saySplit, spokenSplit } from './platform/alerts';
 import { selectTick, successTick, tick } from './platform/haptics';
 import { listenForFiles, listenForLinks } from './platform/incoming';
+import { resumeTrip } from './state/trip';
+import { Footprint } from './platform/native';
+import { Capacitor } from '@capacitor/core';
 import { isNative } from './platform/native';
 import { applyTheme } from './platform/theme';
 import { finishActivity, readImport } from './state/actions';
@@ -61,6 +64,11 @@ async function start(): Promise<void> {
     if (!recorder.native && s.splitAnnouncements) saySplit(spokenSplit(split, totalMs, s.units, recorder.session?.type === 'run'), { sound: true });
   });
 
+  // A trip told to someone: say it's past its time, or set its reminder again (browser); the phone's reminder opens here.
+  resumeTrip();
+  if (Capacitor.isNativePlatform()) void Footprint.addListener('tripReminder', () => (ui.tripDue = true));
+  void CapacitorApp.addListener('resume', () => resumeTrip());
+
   void backup.ifDue();
   void trimBrowsedTiles().catch(() => undefined);
 
@@ -70,7 +78,12 @@ async function start(): Promise<void> {
   });
   void CapacitorApp.addListener('resume', () => {
     void recorder.catchUp();
-    void backup.ifDue();
+    // A trip told to someone: say it's past its time, or set its reminder again (browser); the phone's reminder opens here.
+  resumeTrip();
+  if (Capacitor.isNativePlatform()) void Footprint.addListener('tripReminder', () => (ui.tripDue = true));
+  void CapacitorApp.addListener('resume', () => resumeTrip());
+
+  void backup.ifDue();
   });
   // Whatever the service kept while the page slept.
   document.addEventListener('visibilitychange', () => {

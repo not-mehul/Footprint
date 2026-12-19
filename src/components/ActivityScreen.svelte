@@ -16,6 +16,10 @@
   import { ui } from '../state/ui.svelte';
   import { putSession } from '../db/store';
   import { changeType, joinActivities } from '../state/record';
+  import { sessionPhotos } from '../db/store';
+  import { addPhotos, PhotoUrls } from '../state/photos';
+  import PhotoStrip from './PhotoStrip.svelte';
+  import type { Photo } from '../domain/model';
   import type { ActivityType } from '../domain/model';
   import ElevationChart from './ElevationChart.svelte';
   import TrailFacts from './TrailFacts.svelte';
@@ -33,6 +37,11 @@
   let session = $state.raw<Session | null>(null);
   let points = $state.raw<TrackPoint[]>([]);
   let waypoints = $state.raw<Waypoint[]>([]);
+  let photos = $state.raw<Photo[]>([]);
+  let photoOpen = $state<string | null>(null);
+  let addingPhotos = $state(false);
+  const urls = new PhotoUrls();
+  $effect(() => () => urls.clear());
   let missing = $state(false);
   let menuOpen = $state(false);
   let editing = $state(false);
@@ -41,6 +50,7 @@
   $effect(() => {
     void app.revision;
     void ui.waypointDraft;
+    void sessionPhotos(id).then((ph) => (photos = ph));
     void Promise.all([getSession(id), sessionPoints(id), sessionWaypoints(id)]).then(([s, p, w]) => {
       if (!s) {
         missing = true;
@@ -84,6 +94,16 @@
     return p ? point(p.point[0], p.point[1]) : empty();
   });
   const fit = $derived(boundsOf([...track.flat(), ...waypoints.map((w) => [w.longitude, w.latitude] as [number, number])]));
+  const urlOf = (p: Photo, which: 'thumb' | 'image') => urls.get(`${p.id}:${which}`, which === 'thumb' ? p.thumb : p.image);
+  const photoMarks = $derived(photos.filter((p) => p.latitude !== null && p.longitude !== null).map((p) => ({ id: p.id, lat: p.latitude!, lon: p.longitude!, url: urlOf(p, 'thumb') })));
+  async function keepPhotos(files: File[]) {
+    addingPhotos = true;
+    try {
+      await addPhotos(files, { sessionId: id });
+    } finally {
+      addingPhotos = false;
+    }
+  }
   const pins = $derived(waypoints.map((w) => ({ id: w.id, lon: w.longitude, lat: w.latitude, category: w.category, name: w.name })));
   const isRun = $derived(session?.type === 'run');
   const avgSpeed = $derived(session && session.movingTimeMs > 0 ? session.totalDistanceMeters / (session.movingTimeMs / 1000) : null);
@@ -166,7 +186,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {session.name}" overlays={{ track: lines(track), cursor }} {pins} {fit} still onpinclick={openPin} />
+        <MapView label="Map of {session.name}" overlays={{ track: lines(track), cursor }} {pins} {fit} still onpinclick={openPin} photos={photoMarks} onphotoclick={(pid) => (photoOpen = pid)} />
       </div>
     </div>
 
@@ -227,6 +247,9 @@
         <h2 class="t-section-label section-label">The ground</h2>
         <TrailFacts coords={flat} profile={computed.profile} distanceM={session.totalDistanceMeters} climbM={session.elevationGainMeters} {units} />
       {/if}
+
+      <h2 class="t-section-label section-label">Photos</h2>
+      <PhotoStrip {photos} {urlOf} onadd={(f) => void keepPhotos(f)} open={photoOpen} onopen={(pid) => (photoOpen = pid)} busy={addingPhotos} />
 
       {#if waypoints.length}
         <h2 class="t-section-label section-label">Pins</h2>

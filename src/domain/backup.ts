@@ -5,7 +5,7 @@
 // backup's copy wins where both have one) or replaces everything.
 // ============================================================
 
-import type { PlannedRoute, RouteList, Session, TrackPoint, Waypoint } from './model';
+import type { Photo, PlannedRoute, RouteList, Session, TrackPoint, Waypoint } from './model';
 import type { Settings } from './settings';
 
 export const BACKUP_FILE = 'footprint-backup.json';
@@ -24,9 +24,14 @@ export interface BackupDoc {
   routes: PlannedRoute[];
   /** Route lists (version 1 files from before lists have none). */
   lists: RouteList[];
+  /** Photos, their images as data: URLs (JPEG). */
+  photos: BackupPhoto[];
   /** The choices worth carrying over; the map's last view and the backup folder stay with the phone. */
   settings: Partial<Settings>;
 }
+
+/** A photo in a backup: the same fields, its two images as data: URLs. */
+export type BackupPhoto = Omit<Photo, 'image' | 'thumb'> & { image: string; thumb: string };
 
 export class BackupError extends Error {}
 
@@ -42,7 +47,7 @@ export function unpackPoint(sessionId: string, p: PackedPoint): TrackPoint {
 
 const CARRIED: (keyof Settings)[] = ['theme', 'haptics', 'units', 'lastActivityType', 'batterySaver', 'keepScreenOn', 'offRouteAlerts', 'offRouteThresholdM', 'turnAlerts', 'alertSound', 'contours', 'hillshade', 'terrain3d', 'autoCache', 'onlineRouting'];
 
-export function buildBackup(data: { sessions: Session[]; points: Map<string, TrackPoint[]>; waypoints: Waypoint[]; routes: PlannedRoute[]; lists?: RouteList[]; settings: Settings }, now = new Date()): BackupDoc {
+export function buildBackup(data: { sessions: Session[]; points: Map<string, TrackPoint[]>; waypoints: Waypoint[]; routes: PlannedRoute[]; lists?: RouteList[]; photos?: BackupPhoto[]; settings: Settings }, now = new Date()): BackupDoc {
   const settings: Partial<Settings> = {};
   for (const key of CARRIED) (settings as Record<string, unknown>)[key] = data.settings[key];
   return {
@@ -54,6 +59,7 @@ export function buildBackup(data: { sessions: Session[]; points: Map<string, Tra
     waypoints: data.waypoints,
     routes: data.routes,
     lists: data.lists ?? [],
+    photos: data.photos ?? [],
     settings,
   };
 }
@@ -85,6 +91,7 @@ export function readBackup(text: string): BackupDoc {
     waypoints: list(raw.waypoints).filter((w) => typeof w.id === 'string' && typeof w.latitude === 'number') as unknown as Waypoint[],
     routes: list(raw.routes).filter((r) => typeof r.id === 'string' && Array.isArray(r.coordinates)) as unknown as PlannedRoute[],
     lists: list(raw.lists).filter((l) => typeof l.id === 'string' && typeof l.name === 'string') as unknown as RouteList[],
+    photos: list(raw.photos).filter((p) => typeof p.id === 'string' && typeof p.image === 'string' && p.image.startsWith('data:image/') && typeof p.thumb === 'string' && p.thumb.startsWith('data:image/')) as unknown as BackupPhoto[],
     settings: isObj(raw.settings) ? (raw.settings as Partial<Settings>) : {},
   };
 }
