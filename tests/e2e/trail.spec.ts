@@ -154,10 +154,14 @@ test('a route says what it is like, and its profile can be read along', async ({
   // No map on the phone, so the ground can't be read yet, and it says how to fix that.
   await expect(page.locator('#trailFacts')).toContainText('Download the map along it');
   const chart = page.locator('.chart-panel .elevation-chart');
-  await chart.scrollIntoViewIfNeeded();
-  const box = (await chart.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page.locator('.chart-readout')).toContainText(/km · \d+ m/);
+  // The page can still be settling as the facts come in, so the pointer goes again until it lands.
+  await expect(async () => {
+    await chart.scrollIntoViewIfNeeded();
+    const box = (await chart.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 1);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator('.chart-readout')).toContainText(/km · \d+ m/, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test('the map offers satellite and its own layers', async ({ page, context }) => {

@@ -41,3 +41,24 @@ for (const scheme of ['dark', 'light'] as const) {
     await axe(page, 'place results');
   });
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`the planner passes axe in ${scheme === 'dark' ? 'Dusk' : 'Dawn'}`, async ({ page, context }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await open(page, context);
+    await page.click('#tab-routes');
+    await page.click('#addRoute');
+    await page.click('#choosePlan');
+    await page.click('#modeFree');
+    const box = (await page.locator('.planner-map').boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
+    await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
+    await expect(page.locator('.planner-map[data-points="2"]')).toBeAttached();
+    await page.waitForTimeout(300);
+    await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
+    await expect(page.locator('#pointCard')).toBeVisible();
+    await axe(page, 'planner, a point');
+    await page.click('#planTools');
+    await axe(page, 'planner tools');
+  });
+}

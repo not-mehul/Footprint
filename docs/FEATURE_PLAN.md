@@ -1,6 +1,6 @@
 # Features: what works, what doesn't, and the road to an AllTrails-class app
 
-**Status:** Phases A, B and C are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
+**Status:** Phases A to D are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
 
 The goal is AllTrails-like functionality without the social and crowdsourced parts. That means:
 
@@ -168,6 +168,14 @@ Done. Notes from building it:
 3. **Longer legs:** a long leg is searched in pieces, and very long ones fall back to BRouter when that's allowed.
 4. **Plan with pins:** add water, camp and hazard pins while planning.
 5. **Live estimate:** the planner shows the estimated time and difficulty as you plan.
+
+Done. Notes from building it:
+- **Editing.** Points drag with a finger or the mouse; while one moves, its two legs show straight, and they're drawn along the trails again when it's let go. A tap on a point opens a small card (Start, Point n of m, Finish) to remove it or switch the leg into it between Trails and Straight. Double-tap zoom is off in the planner so a second tap lands on a point. Undo keeps the last 50 plans.
+- **Taps don't wait.** Each changed leg shows straight at once and is replaced by its trail line when that's found, wherever the leg is by then, so taps can keep coming while the trail search runs.
+- **Kept routes** without a plan are cut into points about every 300 m (more apart on long routes, at most about 60), keeping the corners. A leg is marked as following the trails when under a quarter of it is off the paths on the map.
+- **Longer legs** are searched along a corridor of map tiles around the straight line (at least 2 km wide), up to 300 tiles; past that the leg goes straight, or goes to BRouter first when online trail-finding is on.
+- **Pins** added while planning are saved with the route. A saved route's own pins open in the pin sheet from the planner.
+- **The estimate** uses the type of your last activity and your recent running pace, with the climb from the terrain tiles; difficulty uses the same Shenandoah rule as the route page.
 
 ### Phase E: your record, and staying safe
 

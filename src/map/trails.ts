@@ -57,7 +57,7 @@ async function tileWays(x: number, y: number, signal?: AbortSignal): Promise<Way
   }
   decoded.set(key, ways);
   // A small memory: the planner works in one place at a time.
-  if (decoded.size > 96) decoded.delete(decoded.keys().next().value!);
+  if (decoded.size > 400) decoded.delete(decoded.keys().next().value!);
   return ways;
 }
 
@@ -69,7 +69,16 @@ function toLonLat(x: number, y: number, z: number, fx: number, fy: number): [num
   return [lon, lat];
 }
 
-/** The trail between two points, offline from the map's tiles, or from BRouter when allowed. */
+/** A long leg is searched in a corridor of tiles along it, up to this many (about 50 km). */
+const MAX_CORRIDOR_TILES = 300;
+
+/**
+ * The trail between two points, offline from the map's tiles, or from
+ * BRouter when allowed. A short leg searches the box around its ends; a
+ * long one, a corridor along the straight line between them, wide enough
+ * for a path to wander; and one too long even for that goes to BRouter if
+ * online trail-finding is on.
+ */
 export async function trailLeg(from: [number, number], to: [number, number], opts: { onlineRouting: boolean; signal?: AbortSignal }): Promise<LegResult> {
   if (opts.onlineRouting && online()) {
     const routed = await brouter(from, to, opts.signal).catch(() => null);
@@ -81,20 +90,24 @@ export async function trailLeg(from: [number, number], to: [number, number], opt
   const area: Bounds = [b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin];
   const r = tileRange(area, VECTOR_MAX_ZOOM);
   const count = (r.maxX - r.minX + 1) * (r.maxY - r.minY + 1);
-  if (count > MAX_TILES) return { coordinates: null, reason: 'too-far' };
+  let tiles: { x: number; y: number }[] = [];
+  if (count <= MAX_TILES) {
+    for (let x = r.minX; x <= r.maxX; x++) for (let y = r.minY; y <= r.maxY; y++) tiles.push({ x, y });
+  } else {
+    tiles = tilesAlongRoute([from, to], Math.max(2000, span * 0.2), VECTOR_MAX_ZOOM, VECTOR_MAX_ZOOM);
+    if (tiles.length > MAX_CORRIDOR_TILES) return { coordinates: null, reason: 'too-far' };
+  }
   const lines: WayLine[] = [];
   let found = 0;
-  const jobs: Promise<void>[] = [];
-  for (let x = r.minX; x <= r.maxX; x++)
-    for (let y = r.minY; y <= r.maxY; y++)
-      jobs.push(
-        tileWays(x, y, opts.signal).then((ways) => {
-          if (!ways) return;
-          found++;
-          for (const w of ways) lines.push(w);
-        }),
-      );
-  await Promise.all(jobs);
+  await Promise.all(
+    tiles.map((t) =>
+      tileWays(t.x, t.y, opts.signal).then((ways) => {
+        if (!ways) return;
+        found++;
+        for (const w of ways) lines.push(w);
+      }),
+    ),
+  );
   if (!found) return { coordinates: null, reason: 'no-map' };
   const path = routeBetween(buildGraph(lines), from, to);
   return path ? { coordinates: path, via: 'offline' } : { coordinates: null, reason: 'no-trail' };

@@ -222,7 +222,7 @@
         </button>
       </li>
       <li>
-        <button type="button" class="menu-row" onclick={() => { menuOpen = false; ui.open({ kind: 'planner', routeId: id }); }}>
+        <button type="button" class="menu-row" id="editRoute" onclick={() => { menuOpen = false; ui.open({ kind: 'planner', routeId: id }); }}>
           <Icon name="penLine" size={20} /><span class="menu-row-text">Edit on the map</span><Icon name="chevronRight" size={18} />
         </button>
       </li>

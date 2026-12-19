@@ -406,7 +406,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       type: 'circle',
       source: 'plan',
       filter: ['==', ['geometry-type'], 'Point'],
-      paint: { 'circle-radius': 7, 'circle-color': c.page, 'circle-stroke-color': c.route, 'circle-stroke-width': 2.5 },
+      paint: { 'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 10, 8], 'circle-color': ['case', ['boolean', ['get', 'selected'], false], c.route, c.page], 'circle-stroke-color': ['case', ['boolean', ['get', 'selected'], false], c.page, c.route], 'circle-stroke-width': 2.5 },
     },
     {
       id: 'track-casing',

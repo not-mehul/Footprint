@@ -109,6 +109,15 @@ button.map-blank > .icon:last-child {
   background: var(--modal-bg);
   color: var(--text-body);
 }
+/* At the foot of the map, clear of the "No map saved here" notice. */
+.map-status.is-low {
+  top: auto;
+  bottom: var(--space-3);
+  left: 50%;
+  max-width: calc(100% - 6rem);
+  width: max-content;
+  transform: translateX(-50%);
+}
 
 /* Pins: a round badge in the panel colour, the category's icon in amber. */
 .map-pin {

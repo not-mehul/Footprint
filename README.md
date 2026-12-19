@@ -52,8 +52,12 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 
 ### Plan
 
-- **A route planner.** Tap the map to add points. Each leg either follows the trails or runs straight. Distance and climb update as you go.
-- **Trails found on the phone** from the map tiles it has cached. Online trail-finding through BRouter is a setting, off unless you switch it on.
+- **A route planner.** Tap the map to add points. Each leg either follows the trails or runs straight. Distance, climb, the time it should take and its difficulty update as you go.
+- **Edit anywhere.** Drag a point to move it, tap the line to add one there, tap a point to remove it or change how its leg is drawn. Undo takes back each change.
+- **Shape tools:** close the loop, go out and back, or turn the route round.
+- **Pins while planning.** Mark water, a camp or a hazard; they're kept with the route.
+- **Any route can be edited.** An imported or kept route opens as points to move, with its legs following the trails where it already did.
+- **Trails found on the phone** from the map tiles it has cached, along a corridor for long legs. Online trail-finding through BRouter is a setting, off unless you switch it on.
 
 ### Maps that work offline
 
