@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeStats, lineClimb, linesClimb, StatsAccumulator, thinProfile } from '../../src/domain/stats';
+import { computeStats, estimateMs, lineClimb, linesClimb, recentRunSpeed, StatsAccumulator, thinProfile } from '../../src/domain/stats';
 import { walk } from './fixtures';
 
 describe('stats', () => {
@@ -84,6 +84,16 @@ describe('stats', () => {
     expect(linesClimb([[null, undefined]]).hasHeights).toBe(false);
   });
 
+  it('counts the climb right up to the finish', () => {
+    // Down from 800 m to 600 m, then back up to 734 m: the last climb ends
+    // the line, where smoothing used to leave part of it uncounted.
+    const down = Array.from({ length: 40 }, (_, i) => 800 - i * 5);
+    const up = Array.from({ length: 27 }, (_, i) => 605 + i * 5).concat([734]);
+    const { gain, loss } = lineClimb([...down, ...up]);
+    expect(loss).toBeGreaterThan(180);
+    expect(gain - loss).toBeCloseTo(734 - 800, 6);
+  });
+
   it('gives a route and an activity from the same line the same climb', () => {
     // A noisy climb and descent, as GPS heights in a GPX file come.
     const noise = (i: number) => Math.sin(i * 1.7) * 2.5 + Math.cos(i * 0.31) * 1.2;
@@ -94,5 +104,24 @@ describe('stats', () => {
     expect(activity.gain).toBeGreaterThan(100);
     expect(route.gain).toBeCloseTo(activity.gain, 6);
     expect(route.loss).toBeCloseTo(activity.loss, 6);
+  });
+});
+
+describe('route time estimates', () => {
+  it('times a hike by Naismith’s rule', () => {
+    // 10 km and 600 m of climb: two hours and one more.
+    expect(estimateMs(10_000, 600, 'hike')).toBeCloseTo(3 * 3600_000, -3);
+  });
+
+  it('times a run at the runner’s recent pace, or 6:00/km without one', () => {
+    expect(estimateMs(10_000, 300, 'run')).toBeCloseTo(3600_000, -3);
+    expect(estimateMs(10_000, 0, 'run', 10_000 / 3000)).toBeCloseTo(3000_000, -3);
+    const runs = [
+      { type: 'run' as const, totalDistanceMeters: 5000, movingTimeMs: 1500_000, startTime: 2 },
+      { type: 'run' as const, totalDistanceMeters: 5000, movingTimeMs: 1500_000, startTime: 1 },
+      { type: 'hike' as const, totalDistanceMeters: 9000, movingTimeMs: 9000_000, startTime: 3 },
+    ];
+    expect(recentRunSpeed(runs)).toBeCloseTo(10_000 / 3000, 6);
+    expect(recentRunSpeed([])).toBeNull();
   });
 });

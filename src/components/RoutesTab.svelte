@@ -2,11 +2,13 @@
   // Routes to follow: planned here, imported from GPX, KML or GeoJSON, or
   // kept from an activity. The FAB offers planning one or importing a file.
   import { matchesQuery, searchKeys } from 'dusk-dawn';
+  import { lineShape } from '../domain/geo';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatDay } from '../domain/units';
   import { app } from '../state/app.svelte';
   import { readImport } from '../state/actions';
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
+  import LineShape from './ui/LineShape.svelte';
   import Modal from './ui/Modal.svelte';
 
   let query = $state('');
@@ -14,7 +16,10 @@
   const units = $derived(app.settings.units);
   const shown = $derived(app.routes.filter((r) => matchesQuery(query, r.name)));
 
-  const SOURCE: Record<string, string> = { gpx: 'GPX', kml: 'KML', geojson: 'GeoJSON', planned: 'Planned', activity: 'From an activity' };
+  const SOURCE: Record<string, string> = { gpx: 'GPX file', kml: 'KML file', geojson: 'GeoJSON file', planned: 'Planned', activity: 'From an activity' };
+  const SOURCE_ICON = { gpx: 'file', kml: 'file', geojson: 'file', planned: 'spline', activity: 'footprints' } as const;
+  // A route's thumbnail is its own line, thinned; kept per route while the list is open.
+  const shapes = $derived(new Map(app.routes.map((r) => [r.id, lineShape(r.coordinates)])));
 
   function plan() {
     ui.routeChoices = false;
@@ -60,10 +65,13 @@
       {#each shown as r (r.id)}
         <li>
           <button type="button" class="list-row route-row dd-pressable" data-id={r.id} onclick={() => ui.open({ kind: 'route', id: r.id })}>
-            <span class="row-icon"><Icon name={r.source === 'planned' ? 'spline' : r.source === 'activity' ? 'footprints' : 'file'} size={20} /></span>
+            <LineShape coords={shapes.get(r.id) ?? []} kind="route" />
             <span class="row-text">
               <span class="row-title">{r.name}</span>
-              <span class="row-meta t-data-small">{SOURCE[r.source]} · {formatDay(r.createdAt)}{r.elevationGainMeters >= 1 ? ` · +${elevationValue(r.elevationGainMeters, units)} ${elevationUnit(units)}` : ''}</span>
+              <span class="row-meta row-date t-data-small">{formatDay(r.createdAt)}</span>
+              <span class="row-meta row-detail t-data-small">
+                <Icon name={SOURCE_ICON[r.source]} size={13} />{SOURCE[r.source]}{r.elevationGainMeters >= 1 ? ` · +${elevationValue(r.elevationGainMeters, units)} ${elevationUnit(units)}` : ''}
+              </span>
             </span>
             <span class="row-figure"><span class="t-data">{distanceValue(r.distanceMeters, units)}</span> <span class="t-data-small">{distanceUnit(units)}</span></span>
           </button>

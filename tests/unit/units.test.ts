@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatClimb, formatDuration, formatDurationWords, formatElevation, formatGrade, formatPace, shortDistance, distanceValue, signedClimb, statLabel } from '../../src/domain/units';
+import { formatBytes, formatClimb, formatDuration, formatDurationWords, formatElevation, formatGrade, formatPace, shortDistance, distanceValue, signedClimb } from '../../src/domain/units';
 import { countTiles, latToTileY, lonToTileX, tileBounds, tilesAlongRoute } from '../../src/domain/tiles';
 import { lRoute } from './fixtures';
 
@@ -59,10 +59,5 @@ describe('display formatting', () => {
     expect(formatBytes(999)).toBe('999 B');
     expect(formatBytes(1000)).toBe('1 KB');
     expect(formatBytes(2.5 * 1024 ** 3)).toBe('2.50 GB');
-  });
-
-  it('labels every figure the same way', () => {
-    expect(statLabel('Distance', 'km')).toBe('Distance · km');
-    expect(statLabel('Moving')).toBe('Moving');
   });
 });

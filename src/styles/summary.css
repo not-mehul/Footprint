@@ -3,40 +3,31 @@
 .summary {
   display: flex;
   flex-direction: column;
-}
-.summary > .eyebrow {
-  margin-bottom: var(--space-3);
-}
-.summary-kept {
-  margin-bottom: var(--space-3);
+  gap: var(--space-4);
 }
 .summary-map {
   height: 16rem;
-  margin-bottom: var(--space-4);
 }
 @media (min-width: 640px) {
   .summary-map {
     height: 22rem;
   }
 }
-.summary-stats {
-  grid-template-columns: repeat(3, 1fr);
-}
-.summary-stats .is-hero {
-  grid-column: span 3;
-}
-.summary-stats > .stat-tile:last-child:nth-child(3n + 2) {
-  grid-column: span 3;
-}
-.summary-stats > .stat-tile:last-child:nth-child(3n) {
-  grid-column: span 2;
-}
-.summary-stats.is-three > .stat-tile:last-child {
-  grid-column: auto;
-}
-.summary-stats .is-hero .t-stat {
-  font-size: 3.25rem;
-  line-height: 1;
+/* Wide screens: the map beside the figures, held in view while they scroll. */
+@media (min-width: 840px) {
+  .summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .summary-side {
+    position: sticky;
+    top: calc(var(--inset-top) + var(--space-4));
+  }
+  .summary-map {
+    height: min(32rem, calc(100dvh - var(--inset-top) - var(--inset-bottom) - 8rem));
+  }
 }
 .summary-note {
   margin-top: var(--space-4);
@@ -44,7 +35,9 @@
   white-space: pre-line;
 }
 .summary-foot {
-  margin-top: var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .chart-panel {
   padding: var(--space-4);
@@ -113,9 +106,9 @@
   padding: var(--space-3) 0;
 }
 
-/* Splits. */
+/* Splits: a row each, with a bar for how fast it went. */
 .splits-panel {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-3);
 }
 .splits {
   width: 100%;
@@ -126,10 +119,11 @@
 .splits td {
   padding: var(--space-2) var(--space-1);
   text-align: right;
+  white-space: nowrap;
   border-bottom: 1px solid var(--border-faint);
 }
-.splits tr:last-child th,
-.splits tr:last-child td {
+.splits tbody tr:last-child th,
+.splits tbody tr:last-child td {
   border-bottom: 0;
 }
 .splits thead th {
@@ -140,8 +134,11 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.splits tbody th {
+.splits .split-n {
+  width: 3.25rem;
   text-align: left;
+}
+.splits tbody th {
   font-family: var(--font-mono);
   font-weight: 400;
   color: var(--text-dim);
@@ -150,24 +147,47 @@
   font-family: var(--font-mono);
   color: var(--text-heading);
 }
-.splits tr.is-fastest td:first-of-type {
-  color: var(--accent-amber);
+.splits .split-bar {
+  width: 45%;
+  padding-right: var(--space-3);
+}
+.split-track {
+  display: block;
+  height: 6px;
+  border-radius: var(--corner-full);
+  background: var(--chart-track);
+}
+.split-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--series-2);
+}
+.splits tr.is-fastest .split-fill {
+  background: var(--accent-amber);
+}
+.splits tr.is-fastest th {
+  color: var(--text-heading);
+}
+.fastest-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  border-radius: var(--corner-full);
+  background: var(--accent-amber);
+}
+.splits-legend {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-2);
 }
 .pin-list {
   padding: 0 var(--space-2);
 }
 
 /* Following a route. */
-.route-offline {
-  margin-top: var(--space-4);
-}
-.follow-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-2);
-}
-.follow-bar .btn {
-  flex: 1;
-  min-height: 52px;
+.follow-type {
+  flex: 0 0 auto;
 }

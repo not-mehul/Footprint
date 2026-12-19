@@ -33,6 +33,8 @@ export interface Session {
   note: string;
   /** Last changed, for merging backups. */
   updatedAt: number;
+  /** The line, simplified to a few dozen [lon, lat] points, for its thumbnail in lists. */
+  shape?: [number, number][];
 }
 
 /** One sample from the GPS (and barometer), the plan's TrackPoint. */

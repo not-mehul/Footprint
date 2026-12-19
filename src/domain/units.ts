@@ -123,7 +123,6 @@ export function signedClimb(gain: number, loss: number, hasHeights: boolean, uni
 }
 
 /** One label style for every figure: "Distance · km", "Pace · min/km", or just "Moving". */
-export const statLabel = (name: string, unit?: string) => (unit ? `${name} · ${unit}` : name);
 
 /** The unit pace is read in, for labels: "min/km". */
 export const paceLabel = (units: Units) => (units === 'metric' ? 'min/km' : 'min/mi');

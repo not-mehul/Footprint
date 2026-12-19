@@ -7,7 +7,7 @@
   import { boundsOf } from '../domain/geo';
   import type { Session, TrackPoint, Waypoint } from '../domain/model';
   import { computeStats } from '../domain/stats';
-  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClimb, formatClock, formatDay, formatDuration, formatPace, formatSpeed, paceLabel, speedUnit, splitPace, splitUnit, statLabel } from '../domain/units';
+  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClimb, formatClock, formatDay, formatDuration, formatPace, formatSpeed, paceUnit, speedUnit, splitPace, splitUnit } from '../domain/units';
   import { lines } from '../map/geojson';
   import { isNative } from '../platform/native';
   import { CATEGORY } from '../lib/categories';
@@ -24,7 +24,8 @@
   import StatGrid from './ui/StatGrid.svelte';
   import StatTile from './ui/StatTile.svelte';
 
-  let { id, fresh = false }: { id: string; fresh?: boolean } = $props();
+  // `fresh` marks a summary just finished; its celebration comes as a toast (delight.ts).
+  let { id }: { id: string; fresh?: boolean } = $props();
 
   let session = $state.raw<Session | null>(null);
   let points = $state.raw<TrackPoint[]>([]);
@@ -71,6 +72,12 @@
   const isRun = $derived(session?.type === 'run');
   const avgSpeed = $derived(session && session.movingTimeMs > 0 ? session.totalDistanceMeters / (session.movingTimeMs / 1000) : null);
   const hasHeights = $derived(!!computed && computed.stats.maxAltitude !== null);
+  const complete = $derived(computed ? computed.splits.filter((sp) => sp.complete && sp.ms > 0) : []);
+  // A fastest split means something only with three or more to compare.
+  const showFastest = $derived(complete.length >= 3);
+  const topSpeed = $derived(Math.max(1e-9, ...(computed?.splits ?? []).filter((sp) => sp.ms > 0).map((sp) => sp.meters / sp.ms)));
+  /** A split's bar: its speed against the fastest, never so short it vanishes. */
+  const barOf = (sp: { meters: number; ms: number }) => (sp.ms > 0 ? Math.max(8, Math.round(((sp.meters / sp.ms) / topSpeed) * 100)) : 0);
   const fastest = $derived(computed ? Math.min(...computed.splits.filter((s) => s.complete).map((s) => s.ms / s.meters)) : Infinity);
 
   function openPin(pinId: string) {
@@ -121,73 +128,83 @@
 </ScreenHeader>
 
 {#if session && computed}
-  <main class="summary stack">
-    <p class="eyebrow">{formatDay(session.startTime)} · {formatClock(session.startTime)}{session.endTime ? `–${formatClock(session.endTime)}` : ''}</p>
-    {#if fresh}<p class="t-tagline summary-kept">Kept on this phone.</p>{/if}
-
-    <div class="summary-map">
-      <MapView label="Map of {session.name}" overlays={{ track: lines(track) }} {pins} {fit} still onpinclick={openPin} />
-    </div>
-
-    <StatGrid columns={3} label="Figures">
-      <StatTile size="hero" wide label={statLabel('Distance', distanceUnit(units))}>
-        <span class="t-display-emphasized hero-figure" use:countUp={{ value: Number(distanceValue(session.totalDistanceMeters, units)), decimals: 2 }}>{distanceValue(session.totalDistanceMeters, units)}</span>
-      </StatTile>
-      <StatTile label="Moving time" value={formatDuration(session.movingTimeMs)} />
-      <StatTile label={isRun ? statLabel('Pace', paceLabel(units)) : statLabel('Speed', speedUnit(units))} value={isRun ? formatPace(avgSpeed, units) : formatSpeed(avgSpeed, units)} />
-      <StatTile label="Elapsed" value={formatDuration(session.elapsedTimeMs)} />
-      <StatTile label={statLabel('Climb', elevationUnit(units))} value={hasHeights ? `+${elevationValue(session.elevationGainMeters, units)}` : '–'} />
-      <StatTile label={statLabel('Descent', elevationUnit(units))} value={hasHeights ? `−${elevationValue(session.elevationLossMeters, units)}` : '–'} />
-      <StatTile label={statLabel('Highest', elevationUnit(units))} value={formatClimb(computed.stats.maxAltitude, units)} />
-    </StatGrid>
-
-    {#if session.note}<p class="summary-note t-body-small">{session.note}</p>{/if}
-
-    <h2 class="t-section-label section-label">Elevation</h2>
-    <div class="panel chart-panel">
-      <ElevationChart profile={computed.profile} {units} label="Elevation profile" />
-      {#if !session.barometric}<p class="t-hint">Heights from GPS, smoothed. A phone with a barometer measures climb more finely.</p>{/if}
-    </div>
-
-    {#if computed.splits.length > 1}
-      <h2 class="t-section-label section-label">Splits</h2>
-      <div class="panel splits-panel">
-        <table class="splits">
-          <thead>
-            <tr><th scope="col">{distanceUnit(units)}</th><th scope="col">Pace</th><th scope="col">Time</th><th scope="col">Climb</th></tr>
-          </thead>
-          <tbody>
-            {#each computed.splits as sp (sp.index)}
-              <tr class:is-fastest={sp.complete && sp.ms / sp.meters === fastest}>
-                <th scope="row">{sp.complete ? sp.index : distanceValue(sp.meters, units)}</th>
-                <td class="tabular">{splitPace(sp.meters, sp.ms, units)}</td>
-                <td class="tabular">{formatDuration(sp.ms)}</td>
-                <td class="tabular">{sp.gain >= 1 ? `+${elevationValue(sp.gain, units)}` : ''}{sp.loss >= 1 ? ` −${elevationValue(sp.loss, units)}` : ''}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+  <main class="summary">
+    <div class="summary-side">
+      <div class="summary-map">
+        <MapView label="Map of {session.name}" overlays={{ track: lines(track) }} {pins} {fit} still onpinclick={openPin} />
       </div>
-    {/if}
+    </div>
 
-    {#if waypoints.length}
-      <h2 class="t-section-label section-label">Pins</h2>
-      <ul class="panel menu-list pin-list">
-        {#each waypoints as w (w.id)}
-          <li>
-            <button type="button" class="menu-row" onclick={() => openPin(w.id)}>
-              <Icon name={CATEGORY[w.category].icon} size={20} />
-              <span class="menu-row-text">{w.name}{#if w.note}<span class="t-hint pin-note">{w.note}</span>{/if}</span>
-              <Icon name="chevronRight" size={18} />
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <div class="summary-body stack">
+      <p class="eyebrow">{formatDay(session.startTime)} · {formatClock(session.startTime)}{session.endTime ? `–${formatClock(session.endTime)}` : ''}</p>
 
-    <p class="t-hint summary-foot">
-      {points.length.toLocaleString()} points{session.barometric ? ', heights from the barometer' : ''}{session.syncedToHealthConnect ? '. Sent to Health Connect' : ''}.
-    </p>
+      <StatGrid columns={3} label="Figures">
+        <StatTile size="hero" wide label="Distance" unit={distanceUnit(units)}>
+          <span class="t-display-emphasized hero-figure" use:countUp={{ value: Number(distanceValue(session.totalDistanceMeters, units)), decimals: 2 }}>{distanceValue(session.totalDistanceMeters, units)}</span>
+        </StatTile>
+        <StatTile label="Moving" value={formatDuration(session.movingTimeMs)} />
+        <StatTile label={isRun ? 'Pace' : 'Speed'} unit={isRun ? paceUnit(units) : speedUnit(units)} value={isRun ? formatPace(avgSpeed, units) : formatSpeed(avgSpeed, units)} />
+        <StatTile label="Elapsed" value={formatDuration(session.elapsedTimeMs)} />
+        <StatTile label="Climb" unit={elevationUnit(units)} value={hasHeights ? `+${elevationValue(session.elevationGainMeters, units)}` : '–'} />
+        <StatTile label="Descent" unit={elevationUnit(units)} value={hasHeights ? `−${elevationValue(session.elevationLossMeters, units)}` : '–'} />
+        <StatTile label="Highest" unit={elevationUnit(units)} value={formatClimb(computed.stats.maxAltitude, units)} />
+      </StatGrid>
+
+      {#if session.note}<p class="summary-note t-body-small">{session.note}</p>{/if}
+
+      <h2 class="t-section-label section-label">Elevation</h2>
+      <div class="panel chart-panel">
+        <ElevationChart profile={computed.profile} {units} label="Elevation profile" />
+        {#if hasHeights}<p class="t-hint">{session.barometric ? 'Heights from the barometer.' : 'Heights from GPS, smoothed.'}</p>{/if}
+      </div>
+
+      {#if computed.splits.length > 1}
+        <h2 class="t-section-label section-label">Splits</h2>
+        <div class="panel splits-panel">
+          <table class="splits">
+            <thead>
+              <tr>
+                <th scope="col" class="split-n">{distanceUnit(units)}</th>
+                <th scope="col" class="split-bar"><span class="visually-hidden">{isRun ? 'Pace' : 'Speed'}, as a bar</span></th>
+                <th scope="col">{isRun ? 'Pace' : 'Time'}</th>
+                <th scope="col">Climb</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each computed.splits as sp (sp.index)}
+                {@const isFastest = showFastest && sp.complete && sp.ms / sp.meters === fastest}
+                <tr class:is-fastest={isFastest}>
+                  <th scope="row" class="split-n">
+                    {#if isFastest}<span class="fastest-dot" aria-hidden="true"></span>{/if}{sp.complete ? sp.index : distanceValue(sp.meters, units)}{#if isFastest}<span class="visually-hidden"> (fastest)</span>{/if}
+                  </th>
+                  <td class="split-bar"><span class="split-track"><span class="split-fill" style:width="{barOf(sp)}%"></span></span></td>
+                  <td class="tabular">{isRun ? splitPace(sp.meters, sp.ms, units) : formatDuration(sp.ms)}</td>
+                  <td class="tabular">{hasHeights ? (sp.gain >= 1 ? `+${elevationValue(sp.gain, units)}` : '0') : '–'}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          {#if showFastest}<p class="t-hint splits-legend"><span class="fastest-dot" aria-hidden="true"></span>Fastest {distanceUnit(units)}</p>{/if}
+        </div>
+      {/if}
+
+      {#if waypoints.length}
+        <h2 class="t-section-label section-label">Pins</h2>
+        <ul class="panel menu-list pin-list">
+          {#each waypoints as w (w.id)}
+            <li>
+              <button type="button" class="menu-row" onclick={() => openPin(w.id)}>
+                <Icon name={CATEGORY[w.category].icon} size={20} />
+                <span class="menu-row-text">{w.name}{#if w.note}<span class="t-hint pin-note">{w.note}</span>{/if}</span>
+                <Icon name="chevronRight" size={18} />
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      {#if session.syncedToHealthConnect}<p class="t-hint summary-foot"><Icon name="heartPulse" size={14} /> Sent to Health Connect.</p>{/if}
+    </div>
   </main>
 {/if}
 

@@ -13,7 +13,7 @@ const HIDE = 'tests/visual/hide.css';
 const LOOP = fileURLToPath(new URL('../e2e/fixtures/loop.gpx', import.meta.url));
 
 function moving(page: Page): Locator[] {
-  return [page.locator('.eyebrow'), page.locator('.row-meta'), page.locator('[data-clock]'), page.locator('.timer-chip-time')];
+  return [page.locator('.eyebrow'), page.locator('.row-date'), page.locator('[data-clock]'), page.locator('.timer-chip-time')];
 }
 
 async function snap(page: Page, name: string, opts: { fullPage?: boolean } = {}) {
@@ -116,3 +116,18 @@ for (const scheme of ['dark', 'light'] as const) {
     await snap(page, name('area'));
   });
 }
+
+// A tablet held sideways: the summary and the route sit in two columns,
+// the map beside the figures. Dusk only; the layout is the same in Dawn.
+test.describe('tablet', () => {
+  test.use({ viewport: { width: 900, height: 1200 } });
+
+  test('a summary and a route, two columns', async ({ page, context }) => {
+    await start(page, context, 'dark');
+    await importAs(page, 'activity');
+    await snap(page, 'tablet-summary');
+    await page.click('.screen-header-back');
+    await importAs(page, 'route');
+    await snap(page, 'tablet-route');
+  });
+});

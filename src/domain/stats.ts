@@ -86,6 +86,16 @@ class AltitudeSmoother {
     this.value = this.value === null ? median : this.value + this.alpha * (median - this.value);
     return this.value;
   }
+  /**
+   * Catches up with the last height, without the lag, so that climb less
+   * descent comes out at the finish's height less the start's.
+   */
+  settle(): number | null {
+    const last = this.window[this.window.length - 1];
+    if (last === undefined) return null;
+    this.value = last;
+    return last;
+  }
   reset(): void {
     this.window = [];
   }
@@ -108,9 +118,14 @@ export class ClimbCounter {
   /** Folds in a raw height and returns the smoothed one. */
   push(raw: number): number {
     const alt = this.smoother.push(raw);
+    this.count(alt);
+    return alt;
+  }
+
+  private count(alt: number): void {
     if (this.ref === null) {
       this.ref = alt;
-      return alt;
+      return;
     }
     const diff = alt - this.ref;
     if (diff >= this.threshold) {
@@ -120,11 +135,20 @@ export class ClimbCounter {
       this.loss -= diff;
       this.ref = alt;
     }
-    return alt;
   }
 
-  /** A break in the line (a pause, the next track of a file): smoothing starts over; the count goes on. */
+  /**
+   * The end of a stretch: smoothing lags a little behind the heights, so
+   * without this the last part of a climb into the finish went uncounted.
+   */
+  settle(): void {
+    const alt = this.smoother.settle();
+    if (alt !== null) this.count(alt);
+  }
+
+  /** A break in the line (a pause, the next track of a file): the stretch so far is settled and smoothing starts over; the count goes on. */
   break(): void {
+    this.settle();
     this.smoother.reset();
   }
 }
@@ -168,6 +192,13 @@ export class StatsAccumulator {
   ) {
     this.filter = new PositionFilter(type === 'run' ? 4 : 2);
     this.climb = new ClimbCounter(climbThreshold(barometric));
+  }
+
+  /** The last point is in: the climb catches up with it. */
+  finish(): void {
+    this.climb.settle();
+    this.gain = this.climb.gain;
+    this.loss = this.climb.loss;
   }
 
   /** Adds the next point. Points out of order are ignored. */
@@ -332,6 +363,7 @@ export class StatsAccumulator {
 export function computeStats(points: readonly TrackPoint[], type: ActivityType, splitUnit = 1000, barometric = false) {
   const acc = new StatsAccumulator(type, splitUnit, barometric);
   for (const p of points) acc.add(p);
+  acc.finish();
   return { stats: acc.snapshot(), splits: acc.allSplits(), profile: acc.profile };
 }
 
@@ -369,6 +401,7 @@ export function linesClimb(lines: readonly (readonly (number | null | undefined)
       counter.push(e);
     }
   }
+  counter.settle();
   return { gain: counter.gain, loss: counter.loss, hasHeights };
 }
 
@@ -376,4 +409,32 @@ export function linesClimb(lines: readonly (readonly (number | null | undefined)
 export function lineClimb(elevations: readonly (number | null | undefined)[], barometric = false): { gain: number; loss: number } {
   const { gain, loss } = linesClimb([elevations], barometric);
   return { gain, loss };
+}
+
+/** Walking pace on the flat in Naismith's rule: 5 km/h. */
+const NAISMITH_MPS = 5000 / 3600;
+/** A runner's pace before there are runs to learn from: 6:00 per km. */
+export const DEFAULT_RUN_MPS = 1000 / 360;
+
+/**
+ * How long a route should take. A hike follows Naismith's rule: an hour
+ * per 5 km, and an hour more for each 600 m of climb. A run goes at the
+ * runner's own recent average speed (m/s), the climb already in it.
+ */
+export function estimateMs(distanceM: number, climbM: number, type: ActivityType, runSpeed: number | null = null): number {
+  if (type === 'hike') return (distanceM / NAISMITH_MPS + (Math.max(0, climbM) / 600) * 3600) * 1000;
+  const speed = runSpeed && runSpeed > 0.5 ? runSpeed : DEFAULT_RUN_MPS;
+  return (distanceM / speed) * 1000;
+}
+
+/** The average moving speed of the latest runs (up to five), or null with none. */
+export function recentRunSpeed(sessions: readonly { type: ActivityType; totalDistanceMeters: number; movingTimeMs: number; startTime: number }[]): number | null {
+  const runs = sessions
+    .filter((s) => s.type === 'run' && s.movingTimeMs > 60_000 && s.totalDistanceMeters > 500)
+    .sort((a, b) => b.startTime - a.startTime)
+    .slice(0, 5);
+  if (!runs.length) return null;
+  const meters = runs.reduce((a, s) => a + s.totalDistanceMeters, 0);
+  const ms = runs.reduce((a, s) => a + s.movingTimeMs, 0);
+  return meters / (ms / 1000);
 }

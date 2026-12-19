@@ -55,8 +55,8 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 64px;
-  padding: var(--space-3) var(--space-4);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   font: inherit;
   text-align: left;
   color: inherit;
@@ -104,6 +104,17 @@
   text-overflow: ellipsis;
   color: var(--text-dim);
 }
+/* The second line wraps rather than cut a figure off. */
+.row-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  white-space: normal;
+}
+.row-detail > .icon {
+  color: var(--accent-amber);
+}
 .row-figure {
   flex-shrink: 0;
   color: var(--text-heading);
@@ -114,7 +125,6 @@
 }
 
 .week-totals {
-  grid-template-columns: repeat(3, 1fr);
   margin-bottom: var(--space-5);
 }
 

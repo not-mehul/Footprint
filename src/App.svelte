@@ -58,7 +58,7 @@
   );
   function walkTitle() {
     play(titleWord, 'jelly');
-    for (const [i, el] of [...document.querySelectorAll('.activity-row .row-icon, .route-row .row-icon')].slice(0, 24).entries()) setTimeout(() => play(el, 'wiggle'), 50 * i);
+    for (const [i, el] of [...document.querySelectorAll('.activity-row .line-shape, .route-row .line-shape')].slice(0, 24).entries()) setTimeout(() => play(el, 'wiggle'), 50 * i);
     hatch('title', 'Left, right, left, right. Seven steps and you’re off.');
   }
 </script>

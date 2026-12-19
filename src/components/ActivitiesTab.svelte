@@ -3,12 +3,16 @@
   // (All · Runs · Hikes) and a search; each row opens its summary.
   import { fitSegments, matchesQuery, searchKeys } from 'dusk-dawn';
   import type { Session } from '../domain/model';
-  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatDay, formatDurationWords, weekStart } from '../domain/units';
+  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClock, formatDay, formatDurationWords, weekStart } from '../domain/units';
   import { app } from '../state/app.svelte';
   import { hatch } from '../state/delight';
   import { ui } from '../state/ui.svelte';
+  import { fillShapes } from '../state/shapes';
   import StartFab from './StartFab.svelte';
   import Icon from './ui/Icon.svelte';
+  import LineShape from './ui/LineShape.svelte';
+  import StatGrid from './ui/StatGrid.svelte';
+  import StatTile from './ui/StatTile.svelte';
 
   let query = $state('');
   const filter = $derived(app.settings.activityFilter);
@@ -28,6 +32,11 @@
     distance: week.reduce((a, s) => a + s.totalDistanceMeters, 0),
     time: week.reduce((a, s) => a + s.movingTimeMs, 0),
     climb: week.reduce((a, s) => a + s.elevationGainMeters, 0),
+  });
+
+  // Thumbnails for activities that don't have one yet.
+  $effect(() => {
+    void fillShapes(app.sessions);
   });
 
   // The third egg: there are no yetis in the activities. Or are there?
@@ -61,20 +70,11 @@
       <button type="button" class="btn btn-secondary" onclick={() => (ui.startChoices = true)}>Record the first</button>
     </div>
   {:else}
-    <div class="hairline-grid week-totals" aria-label="This week">
-      <div class="stat-tile">
-        <span class="t-stat">{distanceValue(weekTotals.distance, units)}</span>
-        <span class="t-field-label">This week, {distanceUnit(units)}</span>
-      </div>
-      <div class="stat-tile">
-        <span class="t-stat">{formatDurationWords(weekTotals.time)}</span>
-        <span class="t-field-label">Moving</span>
-      </div>
-      <div class="stat-tile">
-        <span class="t-stat">{elevationValue(weekTotals.climb, units)}</span>
-        <span class="t-field-label">Climb, {elevationUnit(units)}</span>
-      </div>
-    </div>
+    <StatGrid columns={3} label="This week" class="week-totals">
+      <StatTile label="This week" unit={distanceUnit(units)} value={distanceValue(weekTotals.distance, units)} />
+      <StatTile label="Moving" value={formatDurationWords(weekTotals.time)} />
+      <StatTile label="Climb" unit={elevationUnit(units)} value={elevationValue(weekTotals.climb, units)} />
+    </StatGrid>
 
     <div class="list-tools">
       <div class="segmented full" role="radiogroup" aria-label="Show" use:fitSegments>
@@ -100,10 +100,13 @@
         {#each g.items as s (s.id)}
           <li>
             <button type="button" class="list-row activity-row dd-pressable" data-id={s.id} onclick={() => ui.open({ kind: 'activity', id: s.id })}>
-              <span class="row-icon"><Icon name={s.type === 'run' ? 'activity' : 'mountain'} size={20} /></span>
+              <LineShape coords={s.shape ?? []} />
               <span class="row-text">
                 <span class="row-title">{s.name}</span>
-                <span class="row-meta t-data-small">{formatDay(s.startTime)} · {formatDurationWords(s.movingTimeMs)}{s.elevationGainMeters >= 1 ? ` · +${elevationValue(s.elevationGainMeters, units)} ${elevationUnit(units)}` : ''}</span>
+                <span class="row-meta row-date t-data-small">{formatDay(s.startTime)} · {formatClock(s.startTime)}</span>
+                <span class="row-meta row-detail t-data-small">
+                  <Icon name={s.type === 'run' ? 'activity' : 'mountain'} size={13} />{s.type === 'run' ? 'Run' : 'Hike'} · {formatDurationWords(s.movingTimeMs)}{s.elevationGainMeters >= 1 ? ` · +${elevationValue(s.elevationGainMeters, units)} ${elevationUnit(units)}` : ''}
+                </span>
               </span>
               <span class="row-figure"><span class="t-data">{distanceValue(s.totalDistanceMeters, units)}</span> <span class="t-data-small">{distanceUnit(units)}</span></span>
             </button>

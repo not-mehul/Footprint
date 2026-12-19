@@ -166,6 +166,7 @@ class Recorder {
     // Whatever the service still held.
     await this.catchUp();
     await this.flush();
+    this.acc!.finish();
     const s = this.acc!.snapshot();
     const session: Session = {
       ...this.session,

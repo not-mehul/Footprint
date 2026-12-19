@@ -40,13 +40,15 @@ In the browser, `tracker.ts` records from the Geolocation API for as long as the
 ## Tests
 
 ```sh
-npm run check       # dusk-dawn contrast, eslint + no literal colours, svelte-check, vitest
+npm run check       # dusk-dawn contrast, eslint + no literal colours + no restyled dusk-dawn classes, svelte-check, vitest
 npm run test:e2e    # vite build, then Playwright (Pixel 7) with axe in both themes
+npm run test:visual # screenshots of every screen and overlay in Dusk and Dawn, plus a tablet width
 cd android && ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
 - `tests/unit` covers geometry, smoothing, stats and splits, navigation, formats, units, the router, and the IndexedDB store (with fake-indexeddb).
-- `tests/e2e` drives the production build with a simulated GPS. It records a run, imports the fixture GPX as a route and as an activity, deletes with undo, plans a freehand route, changes settings, and sizes an offline area. It also runs axe on every section in both themes. Map tiles are refused, as if there were no signal.
+- `tests/e2e` drives the production build with a simulated GPS. It records a run, imports the fixture GPX as a route and as an activity, deletes with undo, plans a freehand route, changes settings, and sizes an offline area. It also runs axe on every section in both themes. Map tiles are refused, as if there were no signal. `trail.spec.ts` checks that the live controls fit without scrolling, the one-tap pin and its Edit, the first run with and without location, the "no map saved here" notice, and placing a pin on the map.
+- `tests/visual` compares screenshots at a strict tolerance. Dates, clocks and toasts are masked or hidden. After a deliberate change, run `npm run test:visual:update` and look at every changed picture before committing.
 - `android/app/src/test` runs on the JVM:
   - `GuideTest` repeats the cases of `navigation.test.ts`.
   - `TrackingLogicTest` covers the fix cadence, barometer fusion, the notification's odometer and saved state.

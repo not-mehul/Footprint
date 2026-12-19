@@ -1,5 +1,7 @@
 # UI and front-end review, and the plan from here
 
+**Status: all four phases are done** (December 2026). See [What was done](#what-was-done) at the end for the choices made and where the build differs from the plan.
+
 This review is based on a walk through every screen and overlay of the production build, in Dusk and Dawn, at phone size (Pixel 7, 412 × 839) and at tablet width. Most screens were seen with real map tiles; the offline case was seen with tiles cut off. It also draws on a read of the components and styles. Each item below names the screen it was seen on.
 
 ## What works well (keep it)
@@ -139,8 +141,18 @@ The plan has four phases, each small enough to review on its own. Phase 1 comes 
 
 *Done when:* the visual suite passes on the reviewed screenshots, axe passes in both themes, and the full e2e suite passes.
 
-## Choices for you before Phase 3
+## What was done
 
-- **The Map tab header.** Collapse it to a slim row on the Map tab only (recommended), or keep the full editorial header everywhere to match the sibling apps.
-- **List thumbnails.** Add line-shape thumbnails (recommended), or keep text-only lists like the siblings.
-- **One-tap pins.** Drop at once with an Undo/Edit toast (recommended), or keep the sheet first.
+All four phases are in, using the recommended choices:
+
+- **The Map tab header** is a slim row (a small wordmark and Settings) on the Map tab only. The other tabs keep the full editorial header. This departs from dusk-dawn's `style.md` §8.8 on purpose: the map gets about four-fifths of the screen.
+- **List thumbnails** are line shapes. An activity's shape is worked out once and stored on the session (`Session.shape`); older activities are filled in a few at a time.
+- **Pins take one tap.** The pin is dropped at once, and the toast offers **Edit**, which opens the sheet to name it and pick a kind. Delete stays in the sheet.
+
+Where the build differs from the plan, or goes further:
+
+- **Units sit beside the figure** ("6.85 km"), not in the label ("Distance · km"). The labels were being cut off on phones, and the figure reads better this way. The `statLabel` helper is gone.
+- **Climb settles at the finish.** Smoothing lagged behind the last few heights, so part of a climb into the finish went uncounted (the test loop read +510 m with −581 m of descent). The counter now catches up at each pause and at the end, so climb less descent always equals finish height less start height. Routes and activities from one file still agree (+565 m on the test loop).
+- **Route times** say how they were worked out: by Naismith's rule for a hike, or at the runner's recent pace, or at an easy 6:00 per km until there are a few runs.
+- **The route screen** puts the bend count in the sentence about alerts, not in a figure.
+- **Checks added:** `scripts/check-classes.mjs` (part of `npm run lint`) fails if an app rule restyles a dusk-dawn class. `tests/e2e/trail.spec.ts` covers the trail items. The visual suite also has a tablet-width pass for the two-column summary and route screens.

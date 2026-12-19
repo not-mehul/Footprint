@@ -237,3 +237,20 @@ export function resample(coords: readonly Coord[], step: number): [number, numbe
 export function isValidLatLon(lat: unknown, lon: unknown): boolean {
   return typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 }
+
+/**
+ * A line cut down to at most `max` points that keep its shape, for a small
+ * thumbnail: simplified at a tolerance that grows with its size, then thinned.
+ */
+export function lineShape(coords: readonly Coord[], max = 40): [number, number][] {
+  if (coords.length < 2) return [];
+  const b = boundsOf(coords)!;
+  const span = Math.max(distance(b[1], b[0], b[3], b[0]), distance(b[1], b[0], b[1], b[2]), 1);
+  let tolerance = span / 120;
+  let out = simplify(coords, tolerance);
+  while (out.length > max && tolerance < span) {
+    tolerance *= 1.6;
+    out = simplify(coords, tolerance);
+  }
+  return out.map((c) => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5]);
+}

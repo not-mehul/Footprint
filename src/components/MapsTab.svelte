@@ -155,7 +155,7 @@
       <span class="settings-row-icon"><Icon name="database" size={20} /></span>
       <span class="settings-row-text">
         <span class="settings-row-title">Map tiles on this phone</span>
-        <span class="settings-row-hint">{usage ? `${formatBytes(usage.pinned)} in downloads, ${formatBytes(usage.browsed)} from browsing` : '…'}</span>
+        <span class="settings-row-hint">{usage ? `${usage.pinned ? `${formatBytes(usage.pinned)} in downloads` : 'Nothing downloaded yet'}, ${formatBytes(usage.browsed)} from browsing` : '…'}</span>
       </span>
       <button type="button" class="btn btn-muted" id="clearBrowsed" disabled={!usage?.browsed} onclick={clearBrowsed}>Clear</button>
     </div>

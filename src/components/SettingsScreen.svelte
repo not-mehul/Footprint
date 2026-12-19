@@ -93,7 +93,7 @@
     {#if settings.offRouteAlerts}
       <div class="settings-row">
         <span class="settings-row-text">
-          <span class="settings-row-title">Alert past</span>
+          <span class="settings-row-title">Off-route distance</span>
           <span class="settings-row-hint">Wider for loose trails and poor signal</span>
         </span>
         <Stepper id="offRouteThreshold" value={settings.offRouteThresholdM} label="Off-route distance" min={OFF_ROUTE_MIN_M} max={OFF_ROUTE_MAX_M} step={5} unit="m" onchange={(v) => void set({ offRouteThresholdM: v })} />

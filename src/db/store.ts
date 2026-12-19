@@ -44,6 +44,11 @@ export async function putSession(session: Session): Promise<void> {
   await db().sessions.put($plain({ ...session, updatedAt: Date.now() }));
 }
 
+/** Keeps a session's thumbnail line, without counting as a change to it (for backups). */
+export async function setSessionShape(id: string, shape: [number, number][]): Promise<void> {
+  await db().sessions.update(id, { shape });
+}
+
 export async function sessionPoints(sessionId: string): Promise<TrackPoint[]> {
   return db().points.where('[sessionId+timestamp]').between([sessionId, -Infinity], [sessionId, Infinity]).toArray();
 }

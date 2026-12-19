@@ -6,7 +6,8 @@
   import { boundsOf, cumulativeDistances } from '../domain/geo';
   import { newId, type ActivityType, type PlannedRoute, type Waypoint } from '../domain/model';
   import { findTurns } from '../domain/navigation';
-  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, statLabel } from '../domain/units';
+  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, formatDurationWords } from '../domain/units';
+  import { estimateMs, recentRunSpeed } from '../domain/stats';
   import { ESTIMATED_TILE_BYTES } from '../domain/tiles';
   import { line } from '../map/geojson';
   import { exportRoute, quickStart, removeRoute, renameRoute, type ExportFormat } from '../state/actions';
@@ -17,6 +18,7 @@
   import { ui } from '../state/ui.svelte';
   import ElevationChart from './ElevationChart.svelte';
   import MapView from './map/MapView.svelte';
+  import ActionBar from './ui/ActionBar.svelte';
   import ExportActions from './ui/ExportActions.svelte';
   import Icon from './ui/Icon.svelte';
   import Modal from './ui/Modal.svelte';
@@ -64,6 +66,17 @@
   const following = $derived(recorder.active && recorder.route?.id === id);
 
   let type = $state<ActivityType>(app.settings.lastActivityType);
+  const hasHeights = $derived(profile.length > 1);
+  const runSpeed = $derived(recentRunSpeed(app.sessions));
+  const estimate = $derived(route ? estimateMs(route.distanceMeters, hasHeights ? route.elevationGainMeters : 0, type, runSpeed) : 0);
+  /** What following it will say, and how often: the alert distance and its bends. */
+  const alertsLine = $derived.by(() => {
+    const s = app.settings;
+    const bends = turns === 1 ? 'its one bend' : turns ? `each of its ${turns} bends` : null;
+    if (!s.offRouteAlerts && !(s.turnAlerts && bends)) return 'Alerts are off for following a route; turn them on in Settings.';
+    const parts = [s.offRouteAlerts ? `an alert if you stray ${s.offRouteThresholdM} m` : null, s.turnAlerts && bends ? `a heads-up before ${bends}` : null].filter(Boolean);
+    return `Following it, you’ll get ${parts.join(', and ')}.`;
+  });
 
   async function follow() {
     if (recorder.active) {
@@ -119,48 +132,55 @@
 </ScreenHeader>
 
 {#if route}
-  <main class="summary stack">
-    <div class="summary-map">
-      <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates) }} {pins} {fit} still onpinclick={openPin} />
+  <main class="summary">
+    <div class="summary-side">
+      <div class="summary-map">
+        <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates) }} {pins} {fit} still onpinclick={openPin} />
+      </div>
     </div>
 
-    <StatGrid columns={3} label="Figures">
-      <StatTile label={statLabel('Distance', distanceUnit(units))} value={distanceValue(route.distanceMeters, units)} />
-      <StatTile label={statLabel('Climb', elevationUnit(units))} value={profile.length > 1 ? `+${elevationValue(route.elevationGainMeters, units)}` : '–'} />
-      <StatTile label={turns === 1 ? 'Turn' : 'Turns'} value={String(turns)} />
-    </StatGrid>
-
-    {#if profile.length > 1}
-      <h2 class="t-section-label section-label">Elevation</h2>
-      <div class="panel chart-panel"><ElevationChart {profile} {units} label="Elevation along the route" /></div>
-    {/if}
-
-    {#if region}
-      <p class="notice route-offline" role="status">
-        <Icon name={job ? 'download' : region.remaining > 0 ? 'cloudOff' : 'check'} size={20} />
-        <span class="notice-text">
-          <span class="notice-title">
-            {#if job}Downloading the map along it… {Math.round((job.done / Math.max(1, job.total)) * 100)}%{:else if region.remaining > 0}Map along it partly downloaded{:else}Map along it is on the phone{/if}
-          </span>
-          <span class="notice-detail">{formatBytes(region.bytes)}</span>
-        </span>
+    <div class="summary-body stack">
+      <StatGrid columns={2} label="Figures">
+        <StatTile label="Distance" unit={distanceUnit(units)} value={distanceValue(route.distanceMeters, units)} />
+        <StatTile label={type === 'run' ? 'Run time' : 'Hike time'} value={formatDurationWords(estimate)} />
+        <StatTile label="Climb" unit={elevationUnit(units)} value={hasHeights ? `+${elevationValue(route.elevationGainMeters, units)}` : '–'} />
+        <StatTile label="Descent" unit={elevationUnit(units)} value={hasHeights ? `−${elevationValue(route.elevationLossMeters, units)}` : '–'} />
+      </StatGrid>
+      <p class="t-hint">
+        {type === 'run' ? (runSpeed ? 'At your recent running pace.' : 'At an easy pace, until you’ve a few runs recorded.') : 'By Naismith’s rule, with time added for the climb.'}
       </p>
-    {/if}
 
-    <div class="follow-bar">
-      {#if !recorder.active}
-        <div class="segmented follow-type" role="radiogroup" aria-label="Activity">
-          <button type="button" role="radio" aria-checked={type === 'run'} onclick={() => (type = 'run')}>Run</button>
-          <button type="button" role="radio" aria-checked={type === 'hike'} onclick={() => (type = 'hike')}>Hike</button>
-        </div>
+      {#if profile.length > 1}
+        <h2 class="t-section-label section-label">Elevation</h2>
+        <div class="panel chart-panel"><ElevationChart {profile} {units} label="Elevation along the route" /></div>
       {/if}
-      <button type="button" class="btn btn-primary" id="followRoute" disabled={following} onclick={follow}>
-        <Icon name="navigation" size={18} />{following ? 'Following' : recorder.active ? 'Follow this instead' : 'Follow'}
-      </button>
+
+      {#if region}
+        <p class="notice route-offline" role="status">
+          <Icon name={job ? 'download' : region.remaining > 0 ? 'cloudOff' : 'check'} size={20} />
+          <span class="notice-text">
+            <span class="notice-title">
+              {#if job}Downloading the map along it… {Math.round((job.done / Math.max(1, job.total)) * 100)}%{:else if region.remaining > 0}Map along it partly downloaded{:else}Map along it is on the phone{/if}
+            </span>
+            <span class="notice-detail">{formatBytes(region.bytes)}</span>
+          </span>
+        </p>
+      {/if}
+
+      <p class="t-hint">{alertsLine}</p>
+
+      <ActionBar id="followBar">
+        {#if !recorder.active}
+          <div class="segmented follow-type is-narrow" role="radiogroup" aria-label="Activity">
+            <button type="button" role="radio" aria-checked={type === 'run'} onclick={() => (type = 'run')}>Run</button>
+            <button type="button" role="radio" aria-checked={type === 'hike'} onclick={() => (type = 'hike')}>Hike</button>
+          </div>
+        {/if}
+        <button type="button" class="btn btn-primary" id="followRoute" disabled={following} onclick={follow}>
+          <Icon name="navigation" size={18} />{following ? 'Following' : recorder.active ? 'Follow this instead' : 'Follow'}
+        </button>
+      </ActionBar>
     </div>
-    <p class="t-hint">
-      {app.settings.offRouteAlerts ? `Off-route alert past ${app.settings.offRouteThresholdM} m` : 'Off-route alerts are off'}{app.settings.turnAlerts ? ', and a heads-up before each bend.' : '.'}
-    </p>
   </main>
 {/if}
 

@@ -24,7 +24,7 @@
 
 <div class="stat-tile figure is-{size}" class:is-wide={wide}>
   <span class="t-stat figure-value" {id} data-clock={clock ? '' : undefined}>
-    {#if children}{@render children()}{:else}{value}{/if}{#if unit && value !== '–'}<span class="figure-unit">{unit}</span>{/if}
+    {#if children}{@render children()}{:else}{value}{/if}{#if unit && (children || value !== '–')}<span class="figure-unit">{unit}</span>{/if}
   </span>
   <span class="t-field-label">{label}</span>
 </div>
