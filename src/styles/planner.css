@@ -27,3 +27,17 @@
 .plan-summary .t-data-small {
   color: var(--text-dim);
 }
+
+/* Trimming or splitting an activity. */
+.cut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cut-map {
+  height: 46dvh;
+  min-height: 16rem;
+}
+.cut .field {
+  margin: 0;
+}

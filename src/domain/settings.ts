@@ -61,8 +61,23 @@ export interface Settings {
   lastView: { center: [number, number]; zoom: number } | null;
   /** Activities list filter, remembered (style.md §14). */
   activityFilter: 'all' | ActivityType;
+  /** Routes list filter: 'all', 'want', 'favourite' or a list's id. */
+  routeFilter: string;
+  /** The trip planned before setting out, with its time to be back by; stays on the phone. */
+  trip: TripPlan | null;
   /** Shown the location explainer once. */
   onboarded: boolean;
+}
+
+/** A trip told to someone before setting out. */
+export interface TripPlan {
+  routeId: string | null;
+  name: string;
+  /** Epoch ms. */
+  startAt: number;
+  backBy: number;
+  /** A reminder on the phone at backBy. */
+  reminder: boolean;
 }
 
 export function defaultSettings(deviceId: string): Settings {
@@ -97,6 +112,8 @@ export function defaultSettings(deviceId: string): Settings {
     deviceId,
     lastView: null,
     activityFilter: 'all',
+    routeFilter: 'all',
+    trip: null,
     onboarded: false,
   };
 }

@@ -15,6 +15,8 @@
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
   import { putSession } from '../db/store';
+  import { changeType, joinActivities } from '../state/record';
+  import type { ActivityType } from '../domain/model';
   import ElevationChart from './ElevationChart.svelte';
   import TrailFacts from './TrailFacts.svelte';
   import MapView from './map/MapView.svelte';
@@ -44,13 +46,16 @@
         missing = true;
         return;
       }
+      missing = false;
       session = s;
       points = p;
       waypoints = w;
     });
   });
   $effect(() => {
-    if (missing) ui.close();
+    // Gone (deleted, or joined into another): this screen closes, unless another has already taken its place.
+    const top = ui.screen;
+    if (missing && top?.kind === 'activity' && top.id === id) ui.close();
   });
 
   const units = $derived(app.settings.units);
@@ -116,10 +121,12 @@
 
   let name = $state('');
   let note = $state('');
+  let kind = $state<ActivityType>('run');
   function startEdit() {
     menuOpen = false;
     name = session?.name ?? '';
     note = session?.note ?? '';
+    kind = session?.type ?? 'run';
     editing = true;
   }
   async function saveEdit() {
@@ -127,8 +134,25 @@
     await renameActivity(id, name);
     const s = await getSession(id);
     if (s) await putSession({ ...s, note: note.trim() });
+    if (kind !== session.type) await changeType(id, kind);
     await app.refresh();
     editing = false;
+  }
+
+  // Joining: the activities within a day either side, nearest first.
+  let joining = $state(false);
+  const neighbours = $derived(session ? app.sessions.filter((s) => s.id !== id && Math.abs(s.startTime - session!.startTime) < 86_400_000).sort((a, b) => Math.abs(a.startTime - session!.startTime) - Math.abs(b.startTime - session!.startTime)) : []);
+  async function join(other: string) {
+    joining = false;
+    const o = app.sessions.find((s) => s.id === other);
+    if (!session || !o) return;
+    // The earlier one is kept: its page takes this one's place first, so this one can go.
+    if (o.startTime < session.startTime) ui.open({ kind: 'activity', id: other }, true);
+    await joinActivities(id, other);
+  }
+  function cut(mode: 'trim' | 'split') {
+    menuOpen = false;
+    ui.open({ kind: 'cut', id, mode });
   }
 </script>
 
@@ -234,10 +258,27 @@
         </button>
       </li>
       <li>
-        <button type="button" class="menu-row" onclick={startEdit}>
-          <Icon name="pencil" size={20} /><span class="menu-row-text">Name and note</span><Icon name="chevronRight" size={18} />
+        <button type="button" class="menu-row" id="editActivity" onclick={startEdit}>
+          <Icon name="pencil" size={20} /><span class="menu-row-text">Name, note, run or hike</span><Icon name="chevronRight" size={18} />
         </button>
       </li>
+      <li>
+        <button type="button" class="menu-row" id="trimActivity" onclick={() => cut('trim')}>
+          <Icon name="ruler" size={20} /><span class="menu-row-text">Trim the start and end</span><Icon name="chevronRight" size={18} />
+        </button>
+      </li>
+      <li>
+        <button type="button" class="menu-row" id="splitActivity" onclick={() => cut('split')}>
+          <Icon name="squareDashed" size={20} /><span class="menu-row-text">Split in two</span><Icon name="chevronRight" size={18} />
+        </button>
+      </li>
+      {#if neighbours.length}
+        <li>
+          <button type="button" class="menu-row" id="joinActivity" onclick={() => { menuOpen = false; joining = true; }}>
+            <Icon name="plus" size={20} /><span class="menu-row-text">Join with another</span><Icon name="chevronRight" size={18} />
+          </button>
+        </li>
+      {/if}
       <li>
         <button type="button" class="menu-row is-danger" id="deleteActivity" onclick={remove}>
           <Icon name="trash" size={20} /><span class="menu-row-text">Delete</span>
@@ -248,7 +289,11 @@
 {/if}
 
 {#if editing}
-  <Modal title="Name and note" closeLabel="Close" onclose={() => (editing = false)}>
+  <Modal title="Name, note, run or hike" closeLabel="Close" onclose={() => (editing = false)}>
+    <div class="segmented full" role="radiogroup" aria-label="Activity">
+      <button type="button" role="radio" id="typeRun" aria-checked={kind === 'run'} onclick={() => (kind = 'run')}>Run</button>
+      <button type="button" role="radio" id="typeHike" aria-checked={kind === 'hike'} onclick={() => (kind = 'hike')}>Hike</button>
+    </div>
     <label class="field">
       <span class="t-field-label">Name</span>
       <input class="input" id="activityName" type="text" maxlength="120" bind:value={name} />
@@ -259,7 +304,23 @@
     </label>
     <div class="btn-row">
       <button type="button" class="btn btn-muted" onclick={() => (editing = false)}>Cancel</button>
-      <button type="button" class="btn btn-primary" disabled={!name.trim()} onclick={saveEdit}>Save</button>
+      <button type="button" class="btn btn-primary" id="saveActivityEdit" disabled={!name.trim()} onclick={saveEdit}>Save</button>
     </div>
+  </Modal>
+{/if}
+
+{#if joining && session}
+  <Modal title="Join with another" closeLabel="Close" onclose={() => (joining = false)}>
+    <p class="t-body-small">One activity from two, in time order. The earlier keeps its name; the pins and photos of both stay.</p>
+    <ul class="menu-list" id="joinChoices">
+      {#each neighbours as s (s.id)}
+        <li>
+          <button type="button" class="menu-row" data-id={s.id} onclick={() => void join(s.id)}>
+            <Icon name={s.type === 'run' ? 'activity' : 'mountain'} size={20} />
+            <span class="menu-row-text">{s.name}<span class="t-hint pin-note">{formatDay(s.startTime)} · {formatClock(s.startTime)} · {distanceValue(s.totalDistanceMeters, units)} {distanceUnit(units)}</span></span>
+          </button>
+        </li>
+      {/each}
+    </ul>
   </Modal>
 {/if}

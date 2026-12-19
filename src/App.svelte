@@ -20,6 +20,8 @@
   import PlannerScreen from './components/PlannerScreen.svelte';
   import DiscoverScreen from './components/DiscoverScreen.svelte';
   import TrailScreen from './components/TrailScreen.svelte';
+  import RecordScreen from './components/RecordScreen.svelte';
+  import CutScreen from './components/CutScreen.svelte';
   import AreaScreen from './components/AreaScreen.svelte';
   import SettingsScreen from './components/SettingsScreen.svelte';
   import StartChoices from './components/StartChoices.svelte';
@@ -104,6 +106,10 @@
         <DiscoverScreen />
       {:else if screen.kind === 'trail'}
         <TrailScreen id={screen.id} />
+      {:else if screen.kind === 'record'}
+        <RecordScreen />
+      {:else if screen.kind === 'cut'}
+        <CutScreen id={screen.id} mode={screen.mode} />
       {/if}
     {/key}
   {:else}

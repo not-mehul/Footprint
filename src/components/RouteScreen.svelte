@@ -4,8 +4,8 @@
   // menu holds editing, the offline map along it, export and delete.
   import { getRoute, routeWaypoints } from '../db/store';
   import { boundsOf, cumulativeDistances, pointAlong } from '../domain/geo';
-  import { newId, type ActivityType, type PlannedRoute, type Waypoint } from '../domain/model';
-  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, formatDurationWords } from '../domain/units';
+  import { FAVOURITE_LIST, newId, WANT_LIST, type ActivityType, type PlannedRoute, type Waypoint } from '../domain/model';
+  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, formatClock, formatDay, formatDuration, formatDurationWords } from '../domain/units';
   import { estimateMs, recentRunSpeed } from '../domain/stats';
   import { ESTIMATED_TILE_BYTES } from '../domain/tiles';
   import { empty, line, point } from '../map/geojson';
@@ -19,6 +19,9 @@
   import TrailFacts from './TrailFacts.svelte';
   import WeatherCard from './WeatherCard.svelte';
   import { highest } from '../domain/trail';
+  import { followedRoute } from '../domain/record';
+  import { linkToRoute, makeList, toggleList } from '../state/record';
+  import { fillShapes } from '../state/shapes';
   import MapView from './map/MapView.svelte';
   import ActionBar from './ui/ActionBar.svelte';
   import ExportActions from './ui/ExportActions.svelte';
@@ -91,6 +94,25 @@
     return `Following it, either way round, you’ll get ${parts.join(', and ')}.`;
   });
 
+  // Lists: the heart in the header, the rest under More.
+  const inList = (l: string) => !!route?.lists?.includes(l);
+  let listsOpen = $state(false);
+  let newList = $state('');
+  async function flip(list: string, words: string) {
+    const now = await toggleList(id, list);
+    ui.notify(now ? `Added to ${words}.` : `Taken out of ${words}.`, 'success');
+  }
+
+  // Your times on it: the activities that followed it, best and latest; and ones that went this way without following it.
+  const times = $derived(app.sessions.filter((s) => s.routeId === id));
+  const whole = $derived(route ? times.filter((s) => s.totalDistanceMeters >= route!.distanceMeters * 0.8) : []);
+  const bestTime = $derived(whole.reduce<(typeof times)[number] | null>((b, s) => (!b || s.movingTimeMs < b.movingTimeMs ? s : b), null));
+  // Activities' thumbnail lines are what's matched; any not made yet are made now.
+  $effect(() => {
+    void fillShapes(app.sessions);
+  });
+  const offers = $derived(route ? app.sessions.filter((s) => !s.routeId && s.shape && followedRoute(s.shape, s.totalDistanceMeters, route!.coordinates, route!.distanceMeters)).slice(0, 3) : []);
+
   async function follow() {
     if (recorder.active) {
       await recorder.follow(id);
@@ -141,6 +163,7 @@
 
 <ScreenHeader title={route?.name ?? ''} onback={() => ui.close()}>
   {#snippet actions()}
+    <button type="button" class="btn-icon list-toggle" id="favouriteRoute" aria-label="Favourite" title="Favourite" aria-pressed={inList(FAVOURITE_LIST)} onclick={() => void flip(FAVOURITE_LIST, 'Favourites')}><Icon name="heart" size={20} /></button>
     <button type="button" class="btn-icon" id="routeMore" aria-label="More" title="More" onclick={() => (menuOpen = true)}><Icon name="menu" size={20} /></button>
   {/snippet}
 </ScreenHeader>
@@ -167,6 +190,33 @@
       {#if profile.length > 1}
         <h2 class="t-section-label section-label">Elevation</h2>
         <div class="panel chart-panel"><ElevationChart {profile} {units} label="Elevation along the route" onscrub={(d) => (scrubAt = d)} /></div>
+      {/if}
+
+      {#if times.length || offers.length}
+        <h2 class="t-section-label section-label">Your times</h2>
+        {#if times.length}
+          <ul class="panel menu-list route-times" id="routeTimes">
+            {#each times.slice(0, 8) as s, i (s.id)}
+              <li>
+                <button type="button" class="menu-row" onclick={() => ui.open({ kind: 'activity', id: s.id })}>
+                  <Icon name={s.type === 'run' ? 'activity' : 'mountain'} size={20} />
+                  <span class="menu-row-text">{formatDay(s.startTime)} · {formatClock(s.startTime)}<span class="t-hint pin-note">{[s === bestTime && whole.length > 1 ? 'Your best' : null, i === 0 && times.length > 1 ? 'Latest' : null, `${distanceValue(s.totalDistanceMeters, units)} ${distanceUnit(units)}`].filter(Boolean).join(' · ')}</span></span>
+                  <span class="menu-row-value tabular">{formatDuration(s.movingTimeMs)}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#each offers as s (s.id)}
+          <div class="notice route-offer" data-id={s.id}>
+            <Icon name="footprints" size={20} />
+            <span class="notice-text">
+              <span class="notice-title">{s.name}, {formatDay(s.startTime)}, went this way</span>
+              <span class="notice-detail">Count it as a time on this route?</span>
+            </span>
+            <button type="button" class="btn btn-secondary" onclick={() => void linkToRoute(s.id, id)}>Count it</button>
+          </div>
+        {/each}
       {/if}
 
       <h2 class="t-section-label section-label">About it</h2>
@@ -217,6 +267,12 @@
         </button>
       </li>
       <li>
+        <button type="button" class="menu-row" id="routeLists" onclick={() => { menuOpen = false; newList = ''; listsOpen = true; }}>
+          <Icon name="folder" size={20} /><span class="menu-row-text">Lists</span>
+          <span class="menu-row-value">{(route.lists ?? []).length || ''}</span><Icon name="chevronRight" size={18} />
+        </button>
+      </li>
+      <li>
         <button type="button" class="menu-row" id="reverseRoute" onclick={() => run(() => reverseRoute(id))}>
           <Icon name="arrowLeftRight" size={20} /><span class="menu-row-text">Reverse direction</span>
         </button>
@@ -237,6 +293,28 @@
         </button>
       </li>
     </ul>
+  </Modal>
+{/if}
+
+{#if listsOpen && route}
+  <Modal title="Lists" closeLabel="Close" onclose={() => (listsOpen = false)}>
+    <ul class="menu-list list-checks">
+      {#each [{ id: WANT_LIST, name: 'Want to go' }, { id: FAVOURITE_LIST, name: 'Favourites' }, ...app.lists] as l (l.id)}
+        <li>
+          <label class="menu-row">
+            <input type="checkbox" class="check" data-list={l.id} checked={inList(l.id)} onchange={() => void toggleList(id, l.id)} />
+            <span class="menu-row-text">{l.name}</span>
+          </label>
+        </li>
+      {/each}
+    </ul>
+    <form class="list-new" onsubmit={(e) => { e.preventDefault(); void makeList(newList, id).then(() => (newList = '')); }}>
+      <label class="field">
+        <span class="t-field-label">A new list, with this route in it</span>
+        <input class="input" id="newListName" type="text" maxlength="60" placeholder="Lake District, June" bind:value={newList} />
+      </label>
+      <button type="submit" class="btn btn-secondary" id="addNewList" disabled={!newList.trim()}><Icon name="plus" size={16} />Add</button>
+    </form>
   </Modal>
 {/if}
 

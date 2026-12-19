@@ -4,8 +4,8 @@
 // refreshed after each change.
 // ============================================================
 
-import { counts, listPacks, listRegions, listRoutes, listSessions, loadSettings, saveSettings, standaloneWaypoints } from '../db/store';
-import type { MapPack, MapRegion, PlannedRoute, Session, Waypoint } from '../domain/model';
+import { counts, listLists, listPacks, listRegions, listRoutes, listSessions, loadSettings, saveSettings, standaloneWaypoints } from '../db/store';
+import type { MapPack, MapRegion, PlannedRoute, RouteList, Session, Waypoint } from '../domain/model';
 import { defaultSettings, type Settings } from '../domain/settings';
 import { setEnabledPacks } from '../map/packs';
 import { setCachePolicy } from '../map/tilecache';
@@ -18,6 +18,7 @@ class AppState {
   pins = $state.raw<Waypoint[]>([]);
   regions = $state.raw<MapRegion[]>([]);
   packs = $state.raw<MapPack[]>([]);
+  lists = $state.raw<RouteList[]>([]);
   /** Bumps whenever stored data changes, for screens that read it themselves. */
   revision = $state(0);
 
@@ -33,7 +34,8 @@ class AppState {
   }
 
   async refresh(): Promise<void> {
-    const [sessions, routes, pins, regions, packs] = await Promise.all([listSessions(), listRoutes(), standaloneWaypoints(), listRegions(), listPacks()]);
+    const [sessions, routes, pins, regions, packs, lists] = await Promise.all([listSessions(), listRoutes(), standaloneWaypoints(), listRegions(), listPacks(), listLists()]);
+    this.lists = lists;
     this.sessions = sessions;
     this.routes = routes;
     this.pins = pins;

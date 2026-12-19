@@ -35,6 +35,8 @@ export interface Session {
   updatedAt: number;
   /** The line, simplified to a few dozen [lon, lat] points, for its thumbnail in lists. */
   shape?: [number, number][];
+  /** A run's quickest 5 km and 10 km, ms, worked out once (src/domain/record.ts). */
+  bests?: Partial<Record<'5000' | '10000', number>>;
 }
 
 /** One sample from the GPS (and barometer), the plan's TrackPoint. */
@@ -87,6 +89,40 @@ export interface PlannedRoute {
   coordinates: Coord[];
   /** The planner's tapped points and how each leg was drawn, to edit it again. */
   plan: PlanLeg[] | null;
+  /** The lists it's in: 'want', 'favourite', or a list's id. */
+  lists?: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** The two lists every phone has, and the person's own. */
+export const WANT_LIST = 'want';
+export const FAVOURITE_LIST = 'favourite';
+
+/** A list of routes the person made: a holiday, a training block. */
+export interface RouteList {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** A photo on an activity or a pin, kept on the phone, made smaller on the way in. */
+export interface Photo {
+  id: string;
+  sessionId: string | null;
+  waypointId: string | null;
+  /** When it was taken: from the camera's record, else when it was added. */
+  takenAt: number;
+  /** Where: from the camera's record, else from the track at that time; null when neither says. */
+  latitude: number | null;
+  longitude: number | null;
+  width: number;
+  height: number;
+  /** A JPEG at most 1600 px a side. */
+  image: Blob;
+  /** A JPEG at most 320 px a side, for grids and the map. */
+  thumb: Blob;
   createdAt: number;
   updatedAt: number;
 }

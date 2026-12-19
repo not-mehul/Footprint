@@ -125,7 +125,69 @@
 }
 
 .week-totals {
+  margin-bottom: var(--space-3);
+}
+.record-link {
   margin-bottom: var(--space-5);
+}
+
+/* Your record */
+.record {
+  padding-bottom: var(--space-6);
+}
+.record-none {
+  margin: 0;
+  color: var(--text-dim);
+}
+/* Distance by month: one series in the accent, thin bars rounded at the top,
+   a 2px gap between them, the axis words recessive. */
+.bars {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.bars-readout {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+}
+.bars-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 8.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.bars-track {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  border-bottom: 1px solid var(--border-soft);
+}
+.bars-fill {
+  display: block;
+  width: min(70%, 1.5rem);
+  border-radius: 4px 4px 0 0;
+  background: var(--accent-amber);
+  opacity: 0.8;
+}
+.bars-col.is-active .bars-fill {
+  opacity: 1;
+}
+.bars-key {
+  padding-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-dim);
 }
 
 /* Offline maps */
@@ -221,4 +283,16 @@
   background: rgba(var(--accent-amber-rgb), 0.12);
   border-color: var(--accent-amber);
   border-radius: var(--corner-lg);
+}
+
+/* Route lists: the filter row and, for a list of your own, its two actions. */
+.route-filters {
+  margin-bottom: var(--space-4);
+}
+.list-actions {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+}
+.records .menu-row-value,
+.route-times .menu-row-value {
+  padding-right: var(--space-2);
 }

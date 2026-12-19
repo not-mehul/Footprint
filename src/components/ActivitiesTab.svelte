@@ -75,6 +75,13 @@
       <StatTile label="Moving" value={formatDurationWords(weekTotals.time)} />
       <StatTile label="Climb" unit={elevationUnit(units)} value={elevationValue(weekTotals.climb, units)} />
     </StatGrid>
+    <ul class="panel menu-list record-link">
+      <li>
+        <button type="button" class="menu-row" id="openRecord" onclick={() => ui.open({ kind: 'record' })}>
+          <Icon name="trendingUp" size={20} /><span class="menu-row-text">Your record<span class="t-hint pin-note">The year and all time, by month, and your bests</span></span><Icon name="chevronRight" size={18} />
+        </button>
+      </li>
+    </ul>
 
     <div class="list-tools">
       <div class="segmented full" role="radiogroup" aria-label="Show" use:fitSegments>

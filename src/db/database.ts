@@ -7,7 +7,7 @@
 // ============================================================
 
 import Dexie, { type EntityTable, type Table } from 'dexie';
-import type { MapPack, MapRegion, PlannedRoute, Session, TrackPoint, Waypoint } from '../domain/model';
+import type { MapPack, MapRegion, Photo, PlannedRoute, RouteList, Session, TrackPoint, Waypoint } from '../domain/model';
 import type { Settings } from '../domain/settings';
 
 export interface SettingsRow {
@@ -23,6 +23,8 @@ export type FootprintDb = Dexie & {
   regions: EntityTable<MapRegion, 'id'>;
   packs: EntityTable<MapPack, 'id'>;
   settings: EntityTable<SettingsRow, 'id'>;
+  lists: EntityTable<RouteList, 'id'>;
+  photos: EntityTable<Photo, 'id'>;
 };
 
 export function openDatabase(name = 'footprint'): FootprintDb {
@@ -37,6 +39,11 @@ export function openDatabase(name = 'footprint'): FootprintDb {
     regions: 'id, createdAt',
     packs: 'id, createdAt',
     settings: 'id',
+  });
+  // Route lists, and photos on activities and pins.
+  db.version(2).stores({
+    lists: 'id, createdAt',
+    photos: 'id, sessionId, waypointId, takenAt',
   });
   return db;
 }
