@@ -45,6 +45,10 @@ export interface Settings {
   mapHeat: boolean;
   /** Keep the tiles the map loads, for offline use later. */
   autoCache: boolean;
+  /** Place search online (Photon) and trails near here (Waymarked Trails): off until asked for. */
+  onlineDiscovery: boolean;
+  /** The forecast on a route (Open-Meteo): off until asked for. */
+  weather: boolean;
   /** Ask brouter.de for snap-to-trail routes when the phone is online. */
   onlineRouting: boolean;
   /** Send every finished activity to Health Connect. */
@@ -84,6 +88,8 @@ export function defaultSettings(deviceId: string): Settings {
     mapHeat: false,
     autoCache: true,
     onlineRouting: false,
+    onlineDiscovery: false,
+    weather: false,
     healthConnectAuto: false,
     autoBackup: 'off',
     backupFolder: null,

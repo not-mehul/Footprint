@@ -8,6 +8,7 @@ Footprint is built like the other Dusk & Dawn apps. The UI is a Svelte 5 page, a
 |---|---|
 | `src/domain/` | Pure logic with no DOM, tested in `tests/unit`. Covers the model (ActivitySession, TrackPoint, Waypoint, PlannedRoute), geometry, track smoothing, stats and splits, route following and turns (`navigation.ts`), GPX/KML/GeoJSON (`formats.ts`), units, settings, backup format, tile maths and the offline trail router (`router.ts`) |
 | `src/db/` | IndexedDB through Dexie: sessions, points, waypoints, routes, settings, map packs; and the tile cache in a database of its own |
+| `src/online/` | The opt-in online services: Waymarked Trails, Photon and Open-Meteo, each sending only what its file header says |
 | `src/map/` | MapLibre: the style (OpenFreeMap vector tiles, terrain, contours, hillshade, satellite from EOX, POIs in `pois.ts`, the heatmap in `heat.ts`), the `fp://` protocol that serves tiles from the cache or a map file, downloads, PMTiles/MBTiles, and trail-finding for the planner (`trails.ts`) |
 | `src/platform/` | What differs between the browser and the phone: where points come from (`tracker.ts`), the native plugin's interface (`native.ts`), alerts, files, links, the screen |
 | `src/state/` | Runes state: the recorder, the UI, downloads, backup, and the actions the screens call |

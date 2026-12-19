@@ -322,3 +322,85 @@
 .follow-type {
   flex: 0 0 auto;
 }
+
+/* Find a trail: the map to move, then the trails in view. */
+.discover {
+  padding-bottom: var(--space-6);
+}
+.discover-map {
+  position: relative;
+  overflow: hidden;
+  height: min(42vh, 22rem);
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+}
+.discover-map.is-hidden {
+  display: none;
+}
+.discover-optin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.discover-credit,
+.trail-kind {
+  color: var(--text-dim);
+}
+.trail-state {
+  padding: var(--space-5);
+}
+
+/* The forecast: a row a day, and a quieter row for the top under it. */
+.weather {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.weather-days {
+  width: 100%;
+  border-collapse: collapse;
+}
+.weather-days th,
+.weather-days td {
+  padding: var(--space-2) var(--space-1);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.weather-days th {
+  color: var(--text-heading);
+  font-weight: inherit;
+}
+.weather-days tr:not(.weather-top) + tr:not(.weather-top),
+.weather-days tr.weather-top + tr {
+  border-top: 1px solid var(--border);
+}
+.weather-top th,
+.weather-top td {
+  padding-top: 0;
+  color: var(--text-muted);
+}
+.weather-sky,
+.weather-wind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.weather-sky .t-data-small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.discover-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.weather-low {
+  margin-left: var(--space-1);
+  color: var(--text-muted);
+}

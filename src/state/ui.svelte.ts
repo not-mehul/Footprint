@@ -17,7 +17,9 @@ export type Screen =
   | { kind: 'activity'; id: string; fresh?: boolean }
   | { kind: 'route'; id: string }
   | { kind: 'planner'; routeId?: string }
-  | { kind: 'area' };
+  | { kind: 'area' }
+  | { kind: 'discover' }
+  | { kind: 'trail'; id: number };
 
 export type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
 

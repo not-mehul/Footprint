@@ -44,6 +44,12 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 - **Satellite or topo.** Satellite imagery (Sentinel-2, about 10 m a pixel) can sit under the trails and labels, and downloads include it when it's on.
 - **Your position for a rescue team:** latitude and longitude, degrees-minutes-seconds, UTM and the British National Grid reference, worked out on the phone. Copy it, share it, or send it as a text, which needs no data.
 
+### Find a trail
+
+- **Search places on the phone,** with no signal: mountains, parks, lakes, islands, regions and towns from GeoNames. With online search switched on, Photon searches OpenStreetMap too.
+- **Trails here.** The waymarked hiking routes in view, from Waymarked Trails, which maps OpenStreetMap's signed routes. Open one to see its line, profile, difficulty and forecast, then save it to your routes to follow and download.
+- **The forecast** on any route, if you switch it on: three days at the start and on the top, from Open-Meteo, with warnings for gales, storms and freezing days. The last one is kept for when there's no signal.
+
 ### Plan
 
 - **A route planner.** Tap the map to add points. Each leg either follows the trails or runs straight. Distance and climb update as you go.
@@ -72,6 +78,8 @@ Footprint has no account, no analytics and no crash reporting, and it never send
 
 - **Map tiles** from OpenFreeMap and terrain tiles from the public Terrain Tiles bucket, and satellite tiles from EOX if you choose satellite. These are fetched for the area on screen, like any map.
 - **BRouter**, only if you switch on online trail-finding. It is sent the two points of the leg you are planning.
+- **Photon and Waymarked Trails**, only if you switch on online search. Photon is sent the words you type; Waymarked Trails the map area on screen, or the number of a trail you open.
+- **Open-Meteo**, only if you switch on the forecast. It is sent a route's start and highest point, rounded to about a kilometre.
 
 Android's Auto Backup is turned off, so tracks are not copied to Google. They leave the phone only as a backup, an export or a Health Connect entry that you chose.
 
@@ -113,6 +121,8 @@ Footprint is designed and built by **Mehul Sen** ([@not-mehul](https://github.co
 - Terrain: Mapzen's Terrain Tiles, from the [AWS Open Data](https://registry.opendata.aws/terrain-tiles/) bucket.
 - Maps drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause); contours with maplibre-contour; offline map files with [PMTiles](https://protomaps.com/docs/pmtiles).
 - Online trail-finding, when switched on: [BRouter](https://brouter.de).
+- Waymarked trails: [Waymarked Trails](https://hiking.waymarkedtrails.org), data © OpenStreetMap contributors. Place search online: [Photon](https://photon.komoot.io) by komoot. Places on the phone: [GeoNames](https://www.geonames.org), CC BY 4.0, through dusk-dawn.
+- Weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 - Icons: [Lucide](https://lucide.dev), ISC.
 - Fonts and design: Fraunces (SIL Open Font License) through [dusk-dawn](https://github.com/not-mehul/dusk-dawn).
 

@@ -138,6 +138,14 @@
     <Switch checked={settings.terrain3d} label="3D terrain" hint="Tilt with two fingers. Uses more battery." onchange={(v) => void app.set({ terrain3d: v })} />
     <Switch checked={settings.mapPois} label="Places on the map" hint="Car parks, toilets, water, shelters, campsites and viewpoints." onchange={(v) => void app.set({ mapPois: v })} />
     <Switch
+      id="switchDiscovery"
+      checked={settings.onlineDiscovery}
+      label="Online search and trails"
+      hint="Place searches go to Photon as the words you type; trails near here come from Waymarked Trails, sent the map area on screen. Off, places are searched on the phone."
+      onchange={(v) => void app.set({ onlineDiscovery: v })}
+    />
+    <Switch id="switchWeather" checked={settings.weather} label="Weather forecast" hint="On a route, from Open-Meteo, sent its start and highest point rounded to about a kilometre." onchange={(v) => void app.set({ weather: v })} />
+    <Switch
       id="switchOnlineRouting"
       checked={settings.onlineRouting}
       label="Online trail-finding"

@@ -17,6 +17,8 @@
   import { ui } from '../state/ui.svelte';
   import ElevationChart from './ElevationChart.svelte';
   import TrailFacts from './TrailFacts.svelte';
+  import WeatherCard from './WeatherCard.svelte';
+  import { highest } from '../domain/trail';
   import MapView from './map/MapView.svelte';
   import ActionBar from './ui/ActionBar.svelte';
   import ExportActions from './ui/ExportActions.svelte';
@@ -66,6 +68,12 @@
       if (c[2] !== undefined && Number.isFinite(c[2])) out.push([cum[i]!, c[2]]);
     });
     return out;
+  });
+  const startPlace = $derived(route?.coordinates[0] ? { lon: route.coordinates[0][0], lat: route.coordinates[0][1], elevation: route.coordinates[0][2] ?? null } : null);
+  const topPlace = $derived.by(() => {
+    const t = route && profile.length > 1 ? highest(profile) : null;
+    const p = t && route ? pointAlong(route.coordinates, cum, t.at) : null;
+    return p && t ? { lon: p.point[0], lat: p.point[1], elevation: t.height } : null;
   });
   const region = $derived(app.regions.find((r) => r.routeId === id) ?? null);
   const job = $derived(region ? downloads.job(region.id) : null);
@@ -163,6 +171,11 @@
 
       <h2 class="t-section-label section-label">About it</h2>
       <TrailFacts coords={route.coordinates} {profile} distanceM={route.distanceMeters} climbM={route.elevationGainMeters} {units} />
+
+      {#if startPlace}
+        <h2 class="t-section-label section-label">Weather</h2>
+        <WeatherCard start={startPlace} top={topPlace} />
+      {/if}
 
       {#if region}
         <p class="notice route-offline" role="status">

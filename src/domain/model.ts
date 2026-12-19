@@ -70,7 +70,7 @@ export interface Waypoint {
   updatedAt: number;
 }
 
-export type RouteSource = 'gpx' | 'kml' | 'geojson' | 'planned' | 'activity';
+export type RouteSource = 'gpx' | 'kml' | 'geojson' | 'planned' | 'activity' | 'trail';
 
 /** [longitude, latitude, elevation?], GeoJSON order. */
 export type Coord = [number, number] | [number, number, number];

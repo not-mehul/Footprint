@@ -16,14 +16,19 @@
   const units = $derived(app.settings.units);
   const shown = $derived(app.routes.filter((r) => matchesQuery(query, r.name)));
 
-  const SOURCE: Record<string, string> = { gpx: 'GPX file', kml: 'KML file', geojson: 'GeoJSON file', planned: 'Planned', activity: 'From an activity' };
-  const SOURCE_ICON = { gpx: 'file', kml: 'file', geojson: 'file', planned: 'spline', activity: 'footprints' } as const;
+  const SOURCE: Record<string, string> = { gpx: 'GPX file', kml: 'KML file', geojson: 'GeoJSON file', planned: 'Planned', activity: 'From an activity', trail: 'Waymarked trail' };
+  const SOURCE_ICON = { gpx: 'file', kml: 'file', geojson: 'file', planned: 'spline', activity: 'footprints', trail: 'signpost' } as const;
   // A route's thumbnail is its own line, thinned; kept per route while the list is open.
   const shapes = $derived(new Map(app.routes.map((r) => [r.id, lineShape(r.coordinates)])));
 
   function plan() {
     ui.routeChoices = false;
     ui.open({ kind: 'planner' });
+  }
+
+  function discover() {
+    ui.routeChoices = false;
+    ui.open({ kind: 'discover' });
   }
 
   function pickFile() {
@@ -90,6 +95,11 @@
 {#if ui.routeChoices}
   <Modal title="Add a route" closeLabel="Close" onclose={() => (ui.routeChoices = false)}>
     <div class="choice-grid">
+      <button type="button" class="choice-card" id="chooseDiscover" onclick={discover}>
+        <Icon name="search" size={20} />
+        <span class="choice-card-title">Find a trail</span>
+        <span class="choice-card-text">Search places, and the waymarked trails around them.</span>
+      </button>
       <button type="button" class="choice-card" id="choosePlan" onclick={plan}>
         <Icon name="spline" size={20} />
         <span class="choice-card-title">Plan on the map</span>

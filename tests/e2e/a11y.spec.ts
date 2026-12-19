@@ -28,3 +28,16 @@ for (const scheme of ['dark', 'light'] as const) {
     await axe(page, 'settings');
   });
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`finding a trail passes axe in ${scheme === 'dark' ? 'Dusk' : 'Dawn'}`, async ({ page, context }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await open(page, context);
+    await page.click('#findTrail');
+    await expect(page.locator('#discoverOptIn')).toBeVisible();
+    await axe(page, 'discover');
+    await page.fill('#placeSearch', 'Aviemore');
+    await expect(page.locator('#placeResults .menu-row').first()).toBeVisible({ timeout: 15_000 });
+    await axe(page, 'place results');
+  });
+}

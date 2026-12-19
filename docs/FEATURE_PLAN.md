@@ -1,6 +1,6 @@
 # Features: what works, what doesn't, and the road to an AllTrails-class app
 
-**Status:** Phases A and B are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
+**Status:** Phases A, B and C are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
 
 The goal is AllTrails-like functionality without the social and crowdsourced parts. That means:
 
@@ -150,6 +150,13 @@ Each of these is off until switched on, like online trail-finding today. Each sa
    - Shows the next 3 days, with wind, rain and the freezing level for hill days.
    - The last forecast is cached for offline use, with a note of how old it is.
 
+Done. Notes from building it:
+- **Opt-in.** Online search and trails share one switch, offered where it's needed ("Turn on online search" on Find a trail) and in Settings. Weather has its own switch, offered on the route page.
+- **Offline place search** uses dusk-dawn's GeoNames gazetteer, not tile names. That is about 70,000 mountains, parks, lakes, islands and regions plus 90,000 towns of 3,000 or more, read on the phone, and it works anywhere, downloaded or not. Places near the map rank ahead of famous ones far away. Credit: GeoNames, CC BY 4.0.
+- **Waymarked Trails.** The API allows browser requests (CORS `*`). Requests are made only when the screen is open, after the map settles, and answers are kept for 10 minutes, with trail details kept for an hour. A trail's line is joined from its ways in order; heights come from the terrain tiles. The page credits Waymarked Trails and OpenStreetMap, links to the route there, and reminds the walker that the signs on the ground have the last word.
+- **Not done as planned.** The trails list can't be filtered or sorted by length, climb or difficulty, because Waymarked Trails' list doesn't carry them. A trail's own page shows them once opened. Fetching every trail's details to sort a list would be too heavy a use of a volunteer-run service.
+- **Weather** is for the start, plus "On the top" when the highest point is 200 m or more above the start (Open-Meteo corrects for height). It shows highs, lows, chance of rain and gusts, with warnings for storms, strong or gale-force gusts and an all-day freeze. Open-Meteo's daily forecast has no freezing level, so the summit row stands in for it.
+
 ### Phase D: a planner that matches the rest
 
 1. **Edit anywhere:**
@@ -197,7 +204,7 @@ Each of these is off until switched on, like online trail-finding today. Each sa
 | Map and terrain tiles (today) | OpenFreeMap, Terrain Tiles on AWS | Tile coordinates | Looking at the map online |
 | Satellite imagery | EOX (Sentinel-2 cloudless) | Tile coordinates | Only with Satellite chosen as the base map |
 | Online trail-finding (today) | brouter.de | The two points of a leg | Opt-in, while planning |
-| Place search | Photon / Nominatim | The words typed | Opt-in, while searching |
+| Place search | Photon | The words typed | Opt-in, while searching |
 | Trails near here | Waymarked Trails | The map area on screen | Opt-in, when the list is opened |
 | Weather | Open-Meteo | The trailhead, rounded to about 1 km | Opt-in, on a trail page |
 

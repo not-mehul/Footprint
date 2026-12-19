@@ -18,6 +18,8 @@
   import ActivityScreen from './components/ActivityScreen.svelte';
   import RouteScreen from './components/RouteScreen.svelte';
   import PlannerScreen from './components/PlannerScreen.svelte';
+  import DiscoverScreen from './components/DiscoverScreen.svelte';
+  import TrailScreen from './components/TrailScreen.svelte';
   import AreaScreen from './components/AreaScreen.svelte';
   import SettingsScreen from './components/SettingsScreen.svelte';
   import StartChoices from './components/StartChoices.svelte';
@@ -98,6 +100,10 @@
         <PlannerScreen routeId={screen.routeId ?? null} />
       {:else if screen.kind === 'area'}
         <AreaScreen />
+      {:else if screen.kind === 'discover'}
+        <DiscoverScreen />
+      {:else if screen.kind === 'trail'}
+        <TrailScreen id={screen.id} />
       {/if}
     {/key}
   {:else}

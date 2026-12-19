@@ -187,7 +187,8 @@ button.map-blank > .icon:last-child {
 }
 .map-place {
   left: var(--space-3);
-  right: var(--space-3);
+  /* Clear of the start button in the corner. */
+  right: calc(56px + var(--space-5));
   bottom: var(--space-3);
 }
 .map-welcome {
@@ -211,8 +212,6 @@ button.map-blank > .icon:last-child {
 /* A place tapped on the map: its icon, name and what it is, and "Pin it". */
 .map-poi {
   gap: var(--space-3);
-  /* Clear of the start button in the corner. */
-  right: calc(56px + var(--space-5));
 }
 .poi-head {
   display: flex;

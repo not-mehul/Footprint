@@ -172,6 +172,7 @@
     onmapclick={() => (place = null)}
   >
     <div class="map-controls">
+      <button type="button" class="btn-icon map-control" id="findTrail" aria-label="Find a trail" title="Find a trail" onclick={() => ui.open({ kind: 'discover' })}><Icon name="search" size={20} /></button>
       <button type="button" class="btn-icon map-control" aria-label="Map layers" title="Map layers" onclick={() => (layersOpen = true)}><Icon name="layers" size={20} /></button>
       <button type="button" class="btn-icon map-control" class:is-on={placing} aria-pressed={placing} id="placePin" aria-label="Drop a pin" title="Drop a pin" onclick={() => (placing = !placing)}><Icon name="mapPin" size={20} /></button>
       <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} aria-label="Show where I am" title="Where am I" disabled={locating} onclick={() => void locate()}>
