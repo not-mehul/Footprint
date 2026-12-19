@@ -11,6 +11,8 @@ export type ThemeSetting = 'system' | 'dark' | 'light';
 export type AutoBackup = 'daily' | 'weekly' | 'monthly' | 'off';
 /** What an alert sounds like: a tone, the words spoken, or both. */
 export type AlertVoice = 'tone' | 'words' | 'both';
+/** What the map is drawn on: the topo map's own colours, or satellite imagery under its lines. */
+export type BaseMap = 'topo' | 'satellite';
 
 export interface Settings {
   theme: ThemeSetting;
@@ -34,6 +36,13 @@ export interface Settings {
   contours: boolean;
   hillshade: boolean;
   terrain3d: boolean;
+  baseMap: BaseMap;
+  /** Car parks, water, toilets, shelters and viewpoints from the map's own data. */
+  mapPois: boolean;
+  /** The routes you've saved, faintly, on the Map tab. */
+  mapRoutes: boolean;
+  /** Everywhere you've recorded, as a heatmap on the Map tab. */
+  mapHeat: boolean;
   /** Keep the tiles the map loads, for offline use later. */
   autoCache: boolean;
   /** Ask brouter.de for snap-to-trail routes when the phone is online. */
@@ -69,6 +78,10 @@ export function defaultSettings(deviceId: string): Settings {
     contours: true,
     hillshade: true,
     terrain3d: false,
+    baseMap: 'topo',
+    mapPois: true,
+    mapRoutes: true,
+    mapHeat: false,
     autoCache: true,
     onlineRouting: false,
     healthConnectAuto: false,

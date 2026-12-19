@@ -12,6 +12,29 @@ export interface WayLine {
   coords: [number, number][];
   /** How much a metre of this way costs: 1 for a footpath, more for roads. */
   cost: number;
+  /** What sort of way it is, for a route's mix of ground. */
+  kind?: WayKind;
+  /** Paved or not, where the map says. */
+  paved?: boolean;
+}
+
+export type WayKind = 'path' | 'track' | 'quiet-road' | 'road';
+
+/** OpenMapTiles `transportation` classes, grouped as a walker sees them. */
+export function wayKind(cls: unknown): WayKind {
+  switch (cls) {
+    case 'path':
+      return 'path';
+    case 'track':
+      return 'track';
+    case 'minor':
+    case 'service':
+    case 'pedestrian':
+    case 'pier':
+      return 'quiet-road';
+    default:
+      return 'road';
+  }
 }
 
 /** OpenMapTiles `transportation` classes, by how much a walker or runner wants them. */

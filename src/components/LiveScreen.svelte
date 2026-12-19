@@ -21,6 +21,7 @@
   import { recorder } from '../state/recorder.svelte';
   import { ui } from '../state/ui.svelte';
   import ElevationChart from './ElevationChart.svelte';
+  import LocationSheet from './LocationSheet.svelte';
   import MapView from './map/MapView.svelte';
   import ActionBar from './ui/ActionBar.svelte';
   import Icon from './ui/Icon.svelte';
@@ -48,6 +49,7 @@
   }
   const mapBearing = $derived(followMode === 'heading' ? heading : null);
   let menuOpen = $state(false);
+  let locationOpen = $state(false);
   let finishing = $state(false);
   let pinning = $state(false);
 
@@ -305,6 +307,11 @@
         </li>
       {/if}
       <li>
+        <button type="button" class="menu-row" id="myPosition" disabled={!last} onclick={() => { menuOpen = false; locationOpen = true; }}>
+          <Icon name="crosshair" size={20} /><span class="menu-row-text">My position</span><span class="menu-row-value">Grid ref, share</span><Icon name="chevronRight" size={18} />
+        </button>
+      </li>
+      <li>
         <button type="button" class="menu-row" onclick={() => void app.set({ batterySaver: !app.settings.batterySaver }).then(() => recorder.settingsChanged())}>
           <Icon name="battery" size={20} /><span class="menu-row-text">Battery Saver</span><span class="menu-row-value">{app.settings.batterySaver ? 'On' : 'Off'}</span>
         </button>
@@ -317,3 +324,5 @@
     </ul>
   </Modal>
 {/if}
+
+{#if locationOpen && last}<LocationSheet lat={last.latitude} lon={last.longitude} accuracy={last.accuracyMeters} elevation={last.altitudeMeters} onclose={() => (locationOpen = false)} />{/if}

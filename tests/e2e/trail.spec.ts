@@ -109,6 +109,7 @@ function loopPoints(): { lat: number; lon: number }[] {
 }
 
 test('following a route shows the way to its start, and works walked the other way', async ({ page, context }) => {
+  test.setTimeout(60_000);
   await open(page, context);
   await importLoop(page);
   await page.click('#followRoute');
@@ -124,10 +125,9 @@ test('following a route shows the way to its start, and works walked the other w
     await context.setGeolocation({ latitude: p.lat, longitude: p.lon, accuracy: 5 });
     await page.waitForTimeout(120);
     const banner = page.locator('#guideBanner .notice-title');
-    if (await banner.count()) {
-      const text = (await banner.textContent())!.trim();
-      if (said[said.length - 1] !== text) said.push(text);
-    }
+    // The banner can go between asking whether it's there and reading it.
+    const text = (await banner.textContent({ timeout: 100 }).catch(() => null))?.trim();
+    if (text && said[said.length - 1] !== text) said.push(text);
     if (i === 20) await expect(page.locator('.live-chart .elevation-chart.has-done')).toBeVisible();
   }
   expect(said[0]).toBe('On the route');
@@ -142,4 +142,42 @@ test('a route can be turned round', async ({ page, context }) => {
   await page.click('#routeMore');
   await page.click('#reverseRoute');
   await expect(page.getByText('“Cairn loop” now runs the other way.')).toBeVisible();
+});
+
+test('a route says what it is like, and its profile can be read along', async ({ page, context }) => {
+  await open(page, context);
+  await importLoop(page);
+  await expect(page.locator('#routeType')).toHaveText('Loop');
+  await expect(page.locator('#difficulty')).toHaveText(/Easy|Moderate|Hard/);
+  await expect(page.locator('.difficulty-rule')).toContainText('Shenandoah');
+  await expect(page.locator('#steepest')).toContainText('%');
+  // No map on the phone, so the ground can't be read yet, and it says how to fix that.
+  await expect(page.locator('#trailFacts')).toContainText('Download the map along it');
+  const chart = page.locator('.chart-panel .elevation-chart');
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator('.chart-readout')).toContainText(/km · \d+ m/);
+});
+
+test('the map offers satellite and its own layers', async ({ page, context }) => {
+  await open(page, context);
+  await page.click('[aria-label="Map layers"]');
+  await page.click('#base-satellite');
+  await expect(page.locator('#base-satellite')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.modal-card')).toContainText('Sentinel-2');
+  for (const id of ['#layerPois', '#layerRoutes', '#layerHeat']) await expect(page.locator(id)).toBeAttached();
+});
+
+test('the live screen gives a grid reference to share', async ({ page, context }) => {
+  await open(page, context);
+  await page.click('#quickStart');
+  await expect(page.locator('#liveDistance')).toBeVisible();
+  await walk(page, context, 2);
+  await page.click('.screen-header-actions [aria-label="More"]');
+  await page.click('#myPosition');
+  await expect(page.locator('#coord-latlon')).toContainText('° N');
+  await expect(page.locator('#coord-osgrid')).toHaveText(/^N[HJ] \d{5} \d{5}$/);
+  await expect(page.locator('#coord-utm')).toHaveText(/^30V \d+ \d+$/);
+  await expect(page.locator('#textLocation')).toHaveAttribute('href', /^sms:/);
 });

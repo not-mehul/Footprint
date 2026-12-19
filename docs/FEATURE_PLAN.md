@@ -1,6 +1,6 @@
 # Features: what works, what doesn't, and the road to an AllTrails-class app
 
-**Status:** Phase A is done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
+**Status:** Phases A and B are done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
 
 The goal is AllTrails-like functionality without the social and crowdsourced parts. That means:
 
@@ -124,6 +124,13 @@ Five phases, in the order I'd do them. Phase A fixes trust in what exists, and P
 4. **Your routes on the map:** saved routes drawn faintly on the Map tab, tappable to open, with an on/off switch in Layers.
 5. **Where I've been:** an optional personal heatmap of every activity, built on the phone.
 6. **Coordinates for rescue:** tap your position for latitude and longitude, UTM, and the British National Grid where it applies, with a Copy button and an "Emergency: share my location" link that works by SMS.
+7. **Satellite as an option** (added with your choices): EOX's Sentinel-2 cloudless 2024 mosaic, credited on the map, under the trails and labels, kept when browsed and included in downloads when chosen.
+
+Done. Notes from building it:
+- Difficulty uses the Shenandoah rule, √(2 × feet climbed × miles): under 50 Easy, up to 150 Moderate, above that Hard. The working is printed under it.
+- "What it goes along" goes further than paved or unpaved: path, track, quiet road, road and off the mapped paths, with paved or unpaved where the map says.
+- Sentinel-2 is about 10 m a pixel. That is good for woods, crags, clearings and lakes, but past zoom 14 it is soft. Over imagery the map draws light lines on dark halos in either theme.
+- Your position opens from the dot on the Map tab and from "My position" in the live screen's menu.
 
 ### Phase C: discover trails (opt-in, online)
 
@@ -188,6 +195,7 @@ Each of these is off until switched on, like online trail-finding today. Each sa
 | Feature | Host | What it is sent | When |
 |---|---|---|---|
 | Map and terrain tiles (today) | OpenFreeMap, Terrain Tiles on AWS | Tile coordinates | Looking at the map online |
+| Satellite imagery | EOX (Sentinel-2 cloudless) | Tile coordinates | Only with Satellite chosen as the base map |
 | Online trail-finding (today) | brouter.de | The two points of a leg | Opt-in, while planning |
 | Place search | Photon / Nominatim | The words typed | Opt-in, while searching |
 | Trails near here | Waymarked Trails | The map area on screen | Opt-in, when the list is opened |

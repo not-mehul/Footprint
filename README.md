@@ -35,6 +35,15 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 - **The route ahead:** its profile with the part walked, distance and climb to go, your finish time at your pace so far, and the sunset, with a warning if you'll finish after dark.
 - **Heading:** a cone on your position shows which way you face, and the map can turn with you.
 
+### Know the trail
+
+- **What a route is like:** loop, out and back or one way; Easy, Moderate or Hard by the US National Park Service's Shenandoah rule, with the working shown; its highest point and steepest climb; and what it goes along (path, track, quiet road, road), read from the map on the phone.
+- **Run a finger along the profile** to see that spot on the map, with its distance and height, on a route, an activity or a plan.
+- **Places on the map:** car parks, toilets, drinking water, shelters and huts, campsites, signposts and viewpoints, and park names. Tap one to see what it is and how far, and pin it.
+- **Your routes on the Map tab,** faintly, a tap to open; and if you like, a heatmap of everywhere you've recorded.
+- **Satellite or topo.** Satellite imagery (Sentinel-2, about 10 m a pixel) can sit under the trails and labels, and downloads include it when it's on.
+- **Your position for a rescue team:** latitude and longitude, degrees-minutes-seconds, UTM and the British National Grid reference, worked out on the phone. Copy it, share it, or send it as a text, which needs no data.
+
 ### Plan
 
 - **A route planner.** Tap the map to add points. Each leg either follows the trails or runs straight. Distance and climb update as you go.
@@ -59,9 +68,9 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 
 ## Private by design
 
-Footprint has no account, no analytics and no crash reporting, and it never sends your location anywhere. It goes online for only two things:
+Footprint has no account, no analytics and no crash reporting, and it never sends your location anywhere. It goes online for only these things:
 
-- **Map tiles** from OpenFreeMap and terrain tiles from the public Terrain Tiles bucket. These are fetched for the area on screen, like any map.
+- **Map tiles** from OpenFreeMap and terrain tiles from the public Terrain Tiles bucket, and satellite tiles from EOX if you choose satellite. These are fetched for the area on screen, like any map.
 - **BRouter**, only if you switch on online trail-finding. It is sent the two points of the leg you are planning.
 
 Android's Auto Backup is turned off, so tracks are not copied to Google. They leave the phone only as a backup, an export or a Health Connect entry that you chose.
@@ -100,6 +109,7 @@ cd android && ./gradlew testDebugUnitTest lintDebug   # the Kotlin side
 Footprint is designed and built by **Mehul Sen** ([@not-mehul](https://github.com/not-mehul)).
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), served by [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org) schema.
+- Satellite imagery: [Sentinel-2 cloudless 2024](https://s2maps.eu) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0.
 - Terrain: Mapzen's Terrain Tiles, from the [AWS Open Data](https://registry.opendata.aws/terrain-tiles/) bucket.
 - Maps drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause); contours with maplibre-contour; offline map files with [PMTiles](https://protomaps.com/docs/pmtiles).
 - Online trail-finding, when switched on: [BRouter](https://brouter.de).

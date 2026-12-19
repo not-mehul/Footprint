@@ -28,14 +28,14 @@
     const dy = (n - s) / 6;
     return [w + dx, s + dy, e - dx, n - dy];
   });
-  const estimate = $derived(area ? estimateArea(area) : null);
+  const estimate = $derived(area ? estimateArea(area, app.settings.baseMap === 'satellite') : null);
   const tooBig = $derived(!!estimate && estimate.tiles > MAX_DOWNLOAD_TILES);
 
   async function download() {
     if (!area || tooBig || starting) return;
     starting = true;
     try {
-      const region = newRegion({ id: newId(), name: name.trim() || `Area ${app.regions.length + 1}`, bounds: area });
+      const region = newRegion({ id: newId(), name: name.trim() || `Area ${app.regions.length + 1}`, bounds: area, satellite: app.settings.baseMap === 'satellite' });
       await putRegion(region);
       await app.refresh();
       void downloads.run(region);
@@ -65,7 +65,7 @@
     {#snippet summary()}
       <div class="plan-summary">
         <span class="t-stat" id="areaSize">{estimate ? `≈ ${formatBytes(estimate.bytes)}` : '…'}</span>
-        <span class="t-data-small">{tooBig ? 'Too big: zoom in to frame less' : estimate ? `${estimate.tiles.toLocaleString()} tiles, with contours` : 'Move the map to frame it'}</span>
+        <span class="t-data-small">{tooBig ? 'Too big: zoom in to frame less' : estimate ? `${estimate.tiles.toLocaleString()} tiles, with contours${app.settings.baseMap === 'satellite' ? ' and satellite' : ''}` : 'Move the map to frame it'}</span>
       </div>
     {/snippet}
     <button type="button" class="btn btn-primary" id="downloadArea" disabled={!area || tooBig || starting} onclick={download}><Icon name="download" size={18} />Download</button>

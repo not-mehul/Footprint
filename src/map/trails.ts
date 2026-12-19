@@ -13,7 +13,7 @@ import { boundsOf, distance, type Bounds } from '../domain/geo';
 import type { Coord } from '../domain/model';
 import { geometricCues, type GuideCues } from '../domain/navigation';
 import { junctionCues } from '../domain/junctions';
-import { buildGraph, clipLine, routeBetween, wayCost, type Graph, type WayLine } from '../domain/router';
+import { buildGraph, clipLine, routeBetween, wayCost, wayKind, type Graph, type WayLine } from '../domain/router';
 import { tileRange, tilesAlongRoute } from '../domain/tiles';
 import { getResource, online, VECTOR_MAX_ZOOM } from './tilecache';
 
@@ -41,11 +41,14 @@ async function tileWays(x: number, y: number, signal?: AbortSignal): Promise<Way
       if (f.type !== 2) continue;
       const cost = wayCost(f.properties.class, f.properties.subclass);
       if (cost === null) continue;
+      const kind = wayKind(f.properties.class);
+      const surface = f.properties.surface;
+      const paved = surface === 'paved' ? true : surface === 'unpaved' ? false : undefined;
       // Cut at the tile's own edge, not its buffer, so a way crossing into
       // the next tile ends where that tile's piece begins and the two join.
       for (const ring of f.loadGeometry()) {
         for (const part of clipLine(ring.map((pt) => [pt.x, pt.y] as [number, number]), f.extent)) {
-          if (part.length >= 2) ways.push({ coords: part.map(([px, py]) => toLonLat(x, y, z, px / f.extent, py / f.extent)), cost });
+          if (part.length >= 2) ways.push({ coords: part.map(([px, py]) => toLonLat(x, y, z, px / f.extent, py / f.extent)), cost, kind, ...(paved === undefined ? {} : { paved }) });
         }
       }
     }
@@ -117,6 +120,12 @@ const MAX_ROUTE_TILES = 400;
  * tiles are to hand.
  */
 export async function routeNetwork(coords: readonly Coord[], signal?: AbortSignal): Promise<Graph | null> {
+  const lines = await routeWays(coords, signal);
+  return lines ? buildGraph(lines) : null;
+}
+
+/** The ways along a route, from the same tiles. Null when none are to hand. */
+export async function routeWays(coords: readonly Coord[], signal?: AbortSignal): Promise<WayLine[] | null> {
   const tiles = tilesAlongRoute(coords, 100, VECTOR_MAX_ZOOM, VECTOR_MAX_ZOOM).slice(0, MAX_ROUTE_TILES);
   const lines: WayLine[] = [];
   let found = 0;
@@ -128,7 +137,7 @@ export async function routeNetwork(coords: readonly Coord[], signal?: AbortSigna
       for (const w of ways) lines.push(w);
     }),
   );
-  return found ? buildGraph(lines) : null;
+  return found ? lines : null;
 }
 
 /** Where to call turns along a route: at its junctions when the map is on the phone, else at its bends. */

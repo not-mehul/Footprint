@@ -8,22 +8,28 @@
 
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import type { MapPack } from '../domain/model';
+import tokens from 'dusk-dawn/tokens.json';
 import { token } from '../platform/theme';
 import { contourThresholds } from './dem';
-import { DEM_MAX_ZOOM, FONTS, PROTOCOL, VECTOR_MAX_ZOOM } from './tilecache';
+import { poiImageExpression, POI_SUBCLASSES } from './pois';
+import { DEM_MAX_ZOOM, FONTS, PROTOCOL, SAT_ATTRIBUTION, SAT_MAX_ZOOM, VECTOR_MAX_ZOOM } from './tilecache';
 
 export interface StyleOptions {
   contours: boolean;
   hillshade: boolean;
   terrain3d: boolean;
   imperial: boolean;
+  /** Satellite imagery under the lines and labels, in place of the topo colours. */
+  satellite: boolean;
+  /** Car parks, water, shelters and the like. */
+  pois: boolean;
   rasterPacks: readonly MapPack[];
   /** The URL maplibre-contour answers for contour tiles, or null without one. */
   contourUrl: ((imperial: boolean) => string) | null;
 }
 
 /** The GeoJSON sources every map has, empty until something is drawn in them. */
-export const OVERLAYS = ['route', 'track', 'plan', 'area', 'ends', 'position', 'trail-hint'] as const;
+export const OVERLAYS = ['saved', 'heat', 'route', 'track', 'plan', 'area', 'ends', 'cursor', 'position', 'trail-hint'] as const;
 
 /** The chevron drawn along lines, added to each map as an SDF image (see MapView). */
 /** The cone on the position dot, pointing where the phone faces (an SDF image MapView draws). */
@@ -80,6 +86,37 @@ function palette() {
     shadeAccent: rgba('--accent-amber-rgb', dawn ? 0.08 : 0.03),
     accuracy: rgba('--accent-bright-rgb', 0.16),
     areaFill: rgba('--accent-amber-rgb', 0.1),
+    saved: rgba('--accent-sage-rgb', dawn ? 0.55 : 0.5),
+    heatLow: rgba('--accent-amber-rgb', 0),
+    heatMid: rgba('--accent-amber-rgb', 0.45),
+    heatHigh: rgba('--accent-bright-rgb', 0.85),
+    parkName: dawn ? token('--accent-sage') : rgba('--accent-sage-rgb', 0.9),
+    halo: token('--map-land'),
+  };
+}
+
+/**
+ * Over satellite imagery, which is dark and busy in either theme, lines and
+ * labels are drawn light on dark halos, as on Dusk's map.
+ */
+function overImagery(c: ReturnType<typeof palette>): ReturnType<typeof palette> {
+  // Dusk's own cream and shadow, whichever theme is showing: Dawn's are browns.
+  const dusk: Record<string, string> = { '--cream-rgb': tokens.rgb['cream-rgb'].dusk, '--shadow-rgb': tokens.rgb['shadow-rgb'].dusk };
+  const rgba = (triple: string, a: number) => `rgba(${dusk[triple] ?? token(triple)}, ${a})`;
+  return {
+    ...c,
+    halo: rgba('--shadow-rgb', 0.8),
+    heading: rgba('--cream-rgb', 0.98),
+    body: rgba('--cream-rgb', 0.92),
+    dim: rgba('--cream-rgb', 0.82),
+    trail: rgba('--cream-rgb', 0.85),
+    roadMinor: rgba('--cream-rgb', 0.3),
+    roadMajor: rgba('--cream-rgb', 0.45),
+    stream: rgba('--accent-sage-rgb', 0.7),
+    parkName: rgba('--accent-sage-rgb', 0.95),
+    contourMinor: rgba('--accent-amber-rgb', 0.22),
+    contourMajor: rgba('--accent-amber-rgb', 0.45),
+    building: rgba('--cream-rgb', 0.08),
   };
 }
 
@@ -87,7 +124,7 @@ const zoomed = (stops: [number, number][]): ExpressionSpecification => ['interpo
 const cls = (...names: string[]): ExpressionSpecification => ['match', ['get', 'class'], names, true, false];
 
 export function buildStyle(opts: StyleOptions): StyleSpecification {
-  const c = palette();
+  const c = opts.satellite ? overImagery(palette()) : palette();
   const sources: Record<string, SourceSpecification> = {
     omt: { type: 'vector', tiles: [`${PROTOCOL}://omt/{z}/{x}/{y}`], maxzoom: VECTOR_MAX_ZOOM, attribution: '© OpenMapTiles © OpenStreetMap contributors' },
     dem: { type: 'raster-dem', tiles: [`${PROTOCOL}://dem/{z}/{x}/{y}`], tileSize: 256, maxzoom: DEM_MAX_ZOOM, encoding: 'terrarium', attribution: 'Terrain: Mapzen, AWS' },
@@ -106,6 +143,9 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       ...(p.bounds ? { bounds: p.bounds } : {}),
     };
   }
+  if (opts.satellite) {
+    sources.sat = { type: 'raster', tiles: [`${PROTOCOL}://sat/{z}/{x}/{y}`], tileSize: 256, maxzoom: SAT_MAX_ZOOM, attribution: SAT_ATTRIBUTION };
+  }
   for (const o of OVERLAYS) sources[o] = { type: 'geojson', data: empty() };
 
   const nameField: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']];
@@ -119,7 +159,17 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
   ];
   // Side-loaded raster maps (a scanned topo sheet, say) lie over the land, under the water and lines.
   for (const p of opts.rasterPacks) if (p.kind === 'raster') layers.push({ id: `pack-${p.id}`, type: 'raster', source: `pack-${p.id}`, paint: { 'raster-opacity': 0.92 } });
-  if (opts.hillshade) {
+  if (opts.satellite) {
+    // Toned to sit under the lines: dimmer in Dusk, so the map stays a night map.
+    layers.push({
+      id: 'satellite',
+      type: 'raster',
+      source: 'sat',
+      paint: c.dawn ? { 'raster-saturation': -0.1 } : { 'raster-brightness-max': 0.78, 'raster-saturation': -0.2 },
+    });
+  }
+  // Imagery has its own shadows; shading on top only muddies it.
+  if (opts.hillshade && !opts.satellite) {
     layers.push({
       id: 'hillshade',
       type: 'hillshade',
@@ -129,7 +179,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
     });
   }
   layers.push(
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.water, 'fill-outline-color': c.waterEdge } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.water, 'fill-outline-color': c.waterEdge, 'fill-opacity': opts.satellite ? 0 : 1 } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.stream, 'line-width': zoomed([[8, 0.4], [14, 1.3], [18, 3.5]]) } },
   );
   if (opts.contours && opts.contourUrl) {
@@ -212,17 +262,30 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
             filter: ['>', ['get', 'level'], 0],
             minzoom: 12,
             layout: { 'symbol-placement': 'line', 'text-field': ['to-string', ['get', 'ele']], 'text-font': [FONTS[0]], 'text-size': 10 },
-            paint: { 'text-color': c.dim, 'text-halo-color': c.land, 'text-halo-width': 1.4 },
+            paint: { 'text-color': c.dim, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
           } satisfies LayerSpecification,
         ]
       : []),
+    {
+      // Everywhere you've been: the recorded tracks as a heatmap, under the labels.
+      id: 'heat',
+      type: 'heatmap',
+      source: 'heat',
+      maxzoom: 17,
+      paint: {
+        'heatmap-radius': zoomed([[5, 3], [10, 6], [15, 14]]),
+        'heatmap-intensity': zoomed([[5, 0.6], [12, 1], [16, 1.6]]),
+        'heatmap-opacity': 0.85,
+        'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, c.heatLow, 0.25, c.heatMid, 1, c.heatHigh],
+      },
+    },
     {
       id: 'water-name',
       type: 'symbol',
       source: 'omt',
       'source-layer': 'water_name',
       layout: { 'text-field': nameField, 'text-font': [FONTS[1]], 'text-size': 12 },
-      paint: { 'text-color': c.dim, 'text-halo-color': c.land, 'text-halo-width': 1.2 },
+      paint: { 'text-color': c.dim, 'text-halo-color': c.halo, 'text-halo-width': 1.2 },
     },
     {
       id: 'trail-name',
@@ -231,8 +294,43 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       'source-layer': 'transportation_name',
       minzoom: 13,
       layout: { 'symbol-placement': 'line', 'text-field': nameField, 'text-font': [FONTS[1]], 'text-size': 11 },
-      paint: { 'text-color': c.dim, 'text-halo-color': c.land, 'text-halo-width': 1.4 },
+      paint: { 'text-color': c.dim, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
     },
+    {
+      id: 'park-name',
+      type: 'symbol',
+      source: 'omt',
+      'source-layer': 'park',
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ['match', ['get', 'class'], ['national_park', 'protected_area', 'nature_reserve', 'park'], true, false]],
+      minzoom: 8,
+      layout: { 'text-field': nameField, 'text-font': [FONTS[1]], 'text-size': zoomed([[8, 11], [14, 13]]), 'text-max-width': 8, 'text-padding': 12 },
+      paint: { 'text-color': c.parkName, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
+    },
+    ...(opts.pois
+      ? [
+          {
+            id: 'poi',
+            type: 'symbol',
+            source: 'omt',
+            'source-layer': 'poi',
+            filter: ['match', ['get', 'subclass'], POI_SUBCLASSES, true, false],
+            minzoom: 13,
+            layout: {
+              'icon-image': poiImageExpression(),
+              'icon-size': zoomed([[13, 0.75], [16, 1]]),
+              'icon-padding': 4,
+              'text-field': ['step', ['zoom'], '', 15, nameField],
+              'text-font': [FONTS[0]],
+              'text-size': 10,
+              'text-anchor': 'top',
+              'text-offset': [0, 1.2],
+              'text-max-width': 8,
+              'text-optional': true,
+            },
+            paint: { 'text-color': c.dim, 'text-halo-color': c.halo, 'text-halo-width': 1.3 },
+          } satisfies LayerSpecification,
+        ]
+      : []),
     {
       id: 'peak',
       type: 'symbol',
@@ -246,7 +344,7 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
         'text-anchor': 'top',
         'text-offset': [0, 0.4],
       },
-      paint: { 'text-color': c.body, 'text-halo-color': c.land, 'text-halo-width': 1.4 },
+      paint: { 'text-color': c.body, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
     },
     {
       id: 'place',
@@ -259,9 +357,25 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
         'text-font': [FONTS[0]],
         'text-size': ['match', ['get', 'class'], 'city', 15, 'town', 13, 11],
       },
-      paint: { 'text-color': c.heading, 'text-halo-color': c.land, 'text-halo-width': 1.6 },
+      paint: { 'text-color': c.heading, 'text-halo-color': c.halo, 'text-halo-width': 1.6 },
     },
     // ---- Footprint's own drawing, over the map ----
+    // The routes you've saved, faint under everything else you draw; tap one to open it.
+    {
+      id: 'saved-line',
+      type: 'line',
+      source: 'saved',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': c.saved, 'line-width': zoomed([[8, 1.5], [12, 2.5], [16, 4]]) },
+    },
+    {
+      id: 'saved-name',
+      type: 'symbol',
+      source: 'saved',
+      minzoom: 12,
+      layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': [FONTS[1]], 'text-size': 11, 'symbol-spacing': 400 },
+      paint: { 'text-color': c.sage, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
+    },
     { id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': c.areaFill } },
     { id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': c.amber, 'line-width': 1.5, 'line-dasharray': [3, 2] } },
     // A route: a solid line on a thin casing in the page colour, so it reads on any ground.
@@ -355,6 +469,13 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
       type: 'circle',
       source: 'trail-hint',
       paint: { 'circle-radius': 6, 'circle-color': c.sage, 'circle-stroke-color': c.page, 'circle-stroke-width': 2 },
+    },
+    {
+      // Where on the line the finger is, on the elevation profile.
+      id: 'cursor',
+      type: 'circle',
+      source: 'cursor',
+      paint: { 'circle-radius': 7, 'circle-color': c.heading, 'circle-stroke-color': c.page, 'circle-stroke-width': 3 },
     },
     {
       id: 'position-accuracy',

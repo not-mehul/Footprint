@@ -16,8 +16,10 @@
   let { draft }: { draft: WaypointDraft } = $props();
 
   let existing = $state.raw<Waypoint | null>(null);
-  let category = $state<WaypointCategory>('general');
-  let name = $state('');
+  // svelte-ignore state_referenced_locally
+  let category = $state<WaypointCategory>(draft.category ?? 'general');
+  // svelte-ignore state_referenced_locally
+  let name = $state(draft.name ?? '');
   let note = $state('');
   let saving = $state(false);
 

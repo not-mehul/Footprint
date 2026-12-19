@@ -2,7 +2,7 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 /** No network for map tiles, terrain or fonts: the app must work without them. */
 export async function offline(page: Page): Promise<void> {
-  await page.route(/tiles\.openfreemap\.org|elevation-tiles-prod|brouter\.de/, (route) => route.abort());
+  await page.route(/tiles\.openfreemap\.org|tiles\.maps\.eox\.at|elevation-tiles-prod|brouter\.de/, (route) => route.abort());
 }
 
 /** Opens the app in metric units, with location allowed at a point in the Cairngorms. */

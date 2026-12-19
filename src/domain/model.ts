@@ -113,6 +113,8 @@ export interface MapRegion {
   /** Tiles not yet fetched; 0 when complete. */
   remaining: number;
   routeId: string | null;
+  /** Satellite imagery is kept too. */
+  satellite?: boolean;
   createdAt: number;
 }
 

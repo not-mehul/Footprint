@@ -207,3 +207,66 @@ button.map-blank > .icon:last-child {
   font-style: italic;
   color: var(--text-heading);
 }
+
+/* A place tapped on the map: its icon, name and what it is, and "Pin it". */
+.map-poi {
+  gap: var(--space-3);
+  /* Clear of the start button in the corner. */
+  right: calc(56px + var(--space-5));
+}
+.poi-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.poi-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--accent-sage);
+  border-radius: 50%;
+  color: var(--text-heading);
+}
+.poi-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.poi-text .map-card-title {
+  overflow-wrap: anywhere;
+}
+
+/* A position in every grid: each on its row with a copy button. */
+.coords {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-3);
+}
+.coords-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.coords-row dt {
+  grid-column: 1;
+}
+.coords-value {
+  grid-column: 1;
+  color: var(--text-heading);
+  user-select: text;
+}
+.coords-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.coords-row .btn-icon {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

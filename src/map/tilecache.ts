@@ -7,6 +7,7 @@
 //
 //   fp://omt/{z}/{x}/{y}        OpenMapTiles vector tiles (OpenFreeMap)
 //   fp://dem/{z}/{x}/{y}        Terrarium elevation tiles (Mapzen, on AWS)
+//   fp://sat/{z}/{x}/{y}        Sentinel-2 cloudless imagery (EOX)
 //   fp://glyphs/{stack}/{range} Label fonts (OpenFreeMap)
 //   fp://pack/{id}/{z}/{x}/{y}  A side-loaded raster or terrain file
 // ============================================================
@@ -17,6 +18,14 @@ import { packTile } from './packs';
 export const PROTOCOL = 'fp';
 const TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
 const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+/**
+ * EOX's Sentinel-2 cloudless mosaic: free to use with its credit (CC BY-NC-SA
+ * 4.0 for the 2024 layer). The tile service puts y before x.
+ */
+const SAT_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg';
+export const SAT_ATTRIBUTION = 'Sentinel-2 cloudless 2024 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)';
+/** About 10 m a pixel at the equator: the imagery's own resolution. */
+export const SAT_MAX_ZOOM = 14;
 const GLYPHS_URL = 'https://tiles.openfreemap.org/fonts/{stack}/{range}.pbf';
 /** OpenMapTiles stops at 14; the map overzooms past it. */
 export const VECTOR_MAX_ZOOM = 14;
@@ -92,6 +101,9 @@ export async function upstream(path: string): Promise<{ key: string; url: string
   }
   if (kind === 'dem' && rest.length === 3) {
     return { key: path, url: DEM_URL.replace('{z}', rest[0]!).replace('{x}', rest[1]!).replace('{y}', rest[2]!) };
+  }
+  if (kind === 'sat' && rest.length === 3) {
+    return { key: path, url: SAT_URL.replace('{z}', rest[0]!).replace('{x}', rest[1]!).replace('{y}', rest[2]!) };
   }
   if (kind === 'glyphs' && rest.length === 2) {
     const stack = decodeURIComponent(rest[0]!);
@@ -191,6 +203,6 @@ export async function protocolHandler(params: { url: string }, abort: AbortContr
   if (data) return { data };
   // Nothing anywhere. A blank vector tile draws nothing; a missing
   // terrain tile or font is an error MapLibre already copes with.
-  if (path.startsWith('omt/')) return { data: new ArrayBuffer(0) };
+  if (path.startsWith('omt/') || path.startsWith('sat/')) return { data: new ArrayBuffer(0) };
   throw new Error(`Not available offline: ${path}`);
 }

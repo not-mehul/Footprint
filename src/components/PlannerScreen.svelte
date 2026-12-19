@@ -5,12 +5,12 @@
   // point; Save keeps it as a route to follow.
   import { fitSegments, LoadingIndicator } from 'dusk-dawn';
   import { getRoute, putRoute } from '../db/store';
-  import { boundsOf, lineLength, resample } from '../domain/geo';
+  import { boundsOf, cumulativeDistances, lineLength, pointAlong, resample } from '../domain/geo';
   import type { Coord, PlanLeg, PlannedRoute } from '../domain/model';
   import { lineClimb } from '../domain/stats';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue } from '../domain/units';
   import { elevations } from '../map/dem';
-  import type { FC } from '../map/geojson';
+  import { empty, point, type FC } from '../map/geojson';
   import { trailLeg } from '../map/trails';
   import { makeRoute } from '../state/actions';
   import { app } from '../state/app.svelte';
@@ -90,7 +90,15 @@
     return out;
   });
 
+  let scrubAt = $state<number | null>(null);
+  const cursor = $derived.by(() => {
+    if (scrubAt === null || coords.length < 2) return empty();
+    const p = pointAlong(coords, cumulativeDistances(coords), scrubAt);
+    return p ? point(p.point[0], p.point[1]) : empty();
+  });
+
   const overlays = $derived({
+    cursor,
     plan: {
       type: 'FeatureCollection',
       features: [
@@ -193,7 +201,7 @@
   </div>
 
   {#if profile.length > 1}
-    <ElevationChart {profile} units={app.settings.units} label="Elevation along the plan" compact />
+    <ElevationChart {profile} units={app.settings.units} label="Elevation along the plan" compact onscrub={(d) => (scrubAt = d)} />
   {/if}
 
   <ActionBar>

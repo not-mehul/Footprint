@@ -12,6 +12,7 @@
   import type { FC } from '../../map/geojson';
   import { contourUrl, loadMapLibre } from '../../map/maplibre';
   import { ARROW, buildStyle, CONE, OVERLAYS, type Overlay } from '../../map/style';
+  import { addPoiImage, POI_IMAGE, repaintPoiImages } from '../../map/pois';
   import { endsOf } from '../../map/geojson';
   import { CATEGORY } from '../../lib/categories';
   import { online } from '../../map/tilecache';
@@ -26,6 +27,13 @@
     lat: number;
     category: WaypointCategory;
     name: string;
+  }
+
+  export interface MapHit {
+    layer: string;
+    properties: Record<string, unknown>;
+    /** Where the feature is (a point's own place), else where the tap was. */
+    at: [number, number];
   }
 
   export interface MapMove {
@@ -51,6 +59,9 @@
     /** A still picture: no panning or zooming (the summary's map). */
     still?: boolean;
     onmapclick?: (at: [number, number]) => void;
+    /** Layers a tap can land on; a tap on one calls onfeatureclick in place of onmapclick. */
+    clickLayers?: readonly string[];
+    onfeatureclick?: (hit: MapHit) => void;
     onpinclick?: (id: string) => void;
     onmove?: (view: MapMove) => void;
     /** The person moved the map themselves (to stop following). */
@@ -66,7 +77,7 @@
     children?: Snippet;
   }
 
-  let { label, overlays = {}, pins = [], fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
+  let { label, overlays = {}, pins = [], fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, clickLayers = [], onfeatureclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
 
   let container: HTMLDivElement;
   let map = $state.raw<MlMap | null>(null);
@@ -97,6 +108,8 @@
     hillshade: app.settings.hillshade && !saver,
     terrain3d: app.settings.terrain3d && !saver && !still,
     imperial: app.settings.units === 'imperial',
+    satellite: app.settings.baseMap === 'satellite',
+    pois: app.settings.mapPois,
     rasterPacks: app.packs.filter((p) => p.enabled && p.kind === 'raster'),
     contourUrl,
   });
@@ -126,6 +139,7 @@
 
   function restyle(m: MlMap) {
     m.setStyle(buildStyle(styleOptions), { diff: true });
+    repaintPoiImages(m);
     applyOverlays(m);
   }
 
@@ -205,6 +219,7 @@
         m.on('styleimagemissing', (e) => {
           if (e.id === ARROW) addArrow(m!);
           if (e.id === CONE) addCone(m!);
+          if (e.id.startsWith(POI_IMAGE)) addPoiImage(m!, e.id);
         });
         foldCredits(container);
         m.on('load', () => {
@@ -223,7 +238,23 @@
         m.on('dragstart', (e) => {
           if (e.originalEvent) onuserpan?.();
         });
-        m.on('click', (e) => onmapclick?.([e.lngLat.lng, e.lngLat.lat]));
+        m.on('click', (e) => {
+          const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+          const layers = clickLayers.filter((id) => m!.getLayer(id));
+          if (layers.length && onfeatureclick) {
+            const r = 12;
+            const hits = m!.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers });
+            // The layer listed first wins where two overlap.
+            hits.sort((a, b) => layers.indexOf(a.layer.id) - layers.indexOf(b.layer.id));
+            const hit = hits[0];
+            if (hit) {
+              const g = hit.geometry;
+              onfeatureclick({ layer: hit.layer.id, properties: { ...hit.properties }, at: g.type === 'Point' ? [g.coordinates[0]!, g.coordinates[1]!] : at });
+              return;
+            }
+          }
+          onmapclick?.(at);
+        });
       })
       .catch((err: unknown) => {
         console.error('Map failed to load', err);

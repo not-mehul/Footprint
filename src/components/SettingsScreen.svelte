@@ -2,7 +2,7 @@
   // Settings (style.md §8.17): appearance, recording, following a route,
   // the map, Health Connect, your data, about.
   import { Stepper, Switch, reveal } from 'dusk-dawn';
-  import { OFF_ROUTE_MAX_M, OFF_ROUTE_MIN_M, type AlertVoice, type Settings, type ThemeSetting } from '../domain/settings';
+  import { OFF_ROUTE_MAX_M, OFF_ROUTE_MIN_M, type AlertVoice, type BaseMap, type Settings, type ThemeSetting } from '../domain/settings';
   import type { Units } from '../domain/units';
   import { Footprint, isNative } from '../platform/native';
   import { app } from '../state/app.svelte';
@@ -23,6 +23,10 @@
     { id: 'tone', label: 'Tone' },
     { id: 'words', label: 'Words' },
     { id: 'both', label: 'Both' },
+  ];
+  const BASES: { id: BaseMap; label: string }[] = [
+    { id: 'topo', label: 'Topo' },
+    { id: 'satellite', label: 'Satellite' },
   ];
   const UNITS: { id: Units; label: string }[] = [
     { id: 'metric', label: 'km, m' },
@@ -121,9 +125,18 @@
 
   <h2 class="t-section-label section-label">Map</h2>
   <div class="panel settings-group">
+    <div class="settings-row">
+      <span class="settings-row-text"><span class="settings-row-title">Base map</span></span>
+      <div class="segmented" role="radiogroup" aria-label="Base map">
+        {#each BASES as b (b.id)}
+          <button type="button" role="radio" aria-checked={settings.baseMap === b.id} onclick={() => void app.set({ baseMap: b.id })}>{b.label}</button>
+        {/each}
+      </div>
+    </div>
     <Switch checked={settings.contours} label="Contour lines" hint="Drawn from terrain tiles, closer together as you zoom in." onchange={(v) => void app.set({ contours: v })} />
     <Switch checked={settings.hillshade} label="Hill shading" onchange={(v) => void app.set({ hillshade: v })} />
     <Switch checked={settings.terrain3d} label="3D terrain" hint="Tilt with two fingers. Uses more battery." onchange={(v) => void app.set({ terrain3d: v })} />
+    <Switch checked={settings.mapPois} label="Places on the map" hint="Car parks, toilets, water, shelters, campsites and viewpoints." onchange={(v) => void app.set({ mapPois: v })} />
     <Switch
       id="switchOnlineRouting"
       checked={settings.onlineRouting}

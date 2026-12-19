@@ -115,6 +115,127 @@
 .elevation-empty {
   padding: var(--space-3) 0;
 }
+/* A profile a finger can run along: vertical swipes still scroll the page. */
+.elevation-chart.is-scrubbable {
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+.elevation-chart.is-scrubbable:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 4px;
+  border-radius: var(--corner-sm);
+}
+.chart-readout {
+  position: absolute;
+  top: -1.75rem;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: var(--modal-bg);
+  color: var(--text-heading);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-10%);
+}
+.chart-readout.is-right {
+  transform: translateX(-90%);
+}
+
+/* What a route is like: a row a fact, and the ground underfoot as one bar. */
+.trail-facts {
+  display: flex;
+  flex-direction: column;
+}
+.trail-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.trail-fact.is-wrapped {
+  flex-wrap: wrap;
+}
+.trail-fact dd.difficulty-rule {
+  flex-basis: 100%;
+  color: var(--text-dim);
+  text-align: left;
+}
+.trail-fact:last-child {
+  border-bottom: 0;
+}
+.trail-fact dt {
+  color: var(--text-muted);
+}
+.trail-fact dd {
+  color: var(--text-heading);
+  text-align: right;
+}
+.difficulty-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.difficulty-chip::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: var(--corner-full);
+  background: var(--accent-sage);
+  content: '';
+}
+.difficulty-chip.is-moderate::before {
+  background: var(--accent-amber);
+}
+.difficulty-chip.is-hard::before {
+  background: var(--danger);
+}
+.ground {
+  padding: var(--space-3) 0;
+}
+.ground-bar {
+  display: flex;
+  overflow: hidden;
+  height: 0.6rem;
+  margin: var(--space-2) 0;
+  border-radius: var(--corner-full);
+  background: var(--chart-grid);
+}
+.ground-bar > span {
+  height: 100%;
+}
+.ground-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-muted);
+}
+.ground-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ground-legend i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: var(--corner-full);
+}
+.ground .is-path {
+  background: var(--accent-sage);
+}
+.ground .is-track {
+  background: rgba(var(--accent-sage-rgb), 0.55);
+}
+.ground .is-quiet-road {
+  background: var(--accent-amber);
+}
+.ground .is-road {
+  background: var(--danger);
+}
+.ground .is-off-network {
+  background: var(--text-faint);
+}
 
 /* Splits: a row each, with a bar for how fast it went. */
 .splits-panel {

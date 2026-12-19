@@ -3,12 +3,12 @@
   // and Follow, which starts recording with the route guide on. The More
   // menu holds editing, the offline map along it, export and delete.
   import { getRoute, routeWaypoints } from '../db/store';
-  import { boundsOf, cumulativeDistances } from '../domain/geo';
+  import { boundsOf, cumulativeDistances, pointAlong } from '../domain/geo';
   import { newId, type ActivityType, type PlannedRoute, type Waypoint } from '../domain/model';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, formatDurationWords } from '../domain/units';
   import { estimateMs, recentRunSpeed } from '../domain/stats';
   import { ESTIMATED_TILE_BYTES } from '../domain/tiles';
-  import { line } from '../map/geojson';
+  import { empty, line, point } from '../map/geojson';
   import { exportRoute, quickStart, removeRoute, renameRoute, reverseRoute, type ExportFormat } from '../state/actions';
   import { app } from '../state/app.svelte';
   import { corridorPaths, downloads, newRegion } from '../state/downloads.svelte';
@@ -16,6 +16,7 @@
   import { recorder } from '../state/recorder.svelte';
   import { ui } from '../state/ui.svelte';
   import ElevationChart from './ElevationChart.svelte';
+  import TrailFacts from './TrailFacts.svelte';
   import MapView from './map/MapView.svelte';
   import ActionBar from './ui/ActionBar.svelte';
   import ExportActions from './ui/ExportActions.svelte';
@@ -50,9 +51,16 @@
   const units = $derived(app.settings.units);
   const fit = $derived(route ? boundsOf(route.coordinates) : null);
   const pins = $derived(waypoints.map((w) => ({ id: w.id, lon: w.longitude, lat: w.latitude, category: w.category, name: w.name })));
+  const cum = $derived(route ? cumulativeDistances(route.coordinates) : []);
+  /** The spot a finger is on along the profile, shown on the map. */
+  let scrubAt = $state<number | null>(null);
+  const cursor = $derived.by(() => {
+    if (!route || scrubAt === null) return empty();
+    const p = pointAlong(route.coordinates, cum, scrubAt);
+    return p ? point(p.point[0], p.point[1]) : empty();
+  });
   const profile = $derived.by(() => {
     if (!route) return [];
-    const cum = cumulativeDistances(route.coordinates);
     const out: [number, number][] = [];
     route.coordinates.forEach((c, i) => {
       if (c[2] !== undefined && Number.isFinite(c[2])) out.push([cum[i]!, c[2]]);
@@ -91,14 +99,15 @@
       void downloads.run(region);
       return;
     }
-    const paths = corridorPaths(route.coordinates);
+    const satellite = app.settings.baseMap === 'satellite';
+    const paths = corridorPaths(route.coordinates, satellite);
     const ok = await ui.confirm({
       title: 'Download the map along it?',
-      message: `About ${formatBytes(paths.length * ESTIMATED_TILE_BYTES)} for 1.5 km either side of the line, so the map, contours and pins work with no signal.`,
+      message: `About ${formatBytes(paths.length * ESTIMATED_TILE_BYTES)} for 1.5 km either side of the line${satellite ? ', satellite imagery included,' : ''} so the map, contours and pins work with no signal.`,
       action: 'Download',
     });
     if (!ok) return;
-    const r = newRegion({ id: newId(), name: route.name, bounds: boundsOf(route.coordinates)!, routeId: id, coords: route.coordinates });
+    const r = newRegion({ id: newId(), name: route.name, bounds: boundsOf(route.coordinates)!, routeId: id, coords: route.coordinates, satellite });
     await putRegion(r);
     await app.refresh();
     void downloads.run(r);
@@ -132,7 +141,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates) }} {pins} {fit} still onpinclick={openPin} />
+        <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates), cursor }} {pins} {fit} still onpinclick={openPin} />
       </div>
     </div>
 
@@ -149,8 +158,11 @@
 
       {#if profile.length > 1}
         <h2 class="t-section-label section-label">Elevation</h2>
-        <div class="panel chart-panel"><ElevationChart {profile} {units} label="Elevation along the route" /></div>
+        <div class="panel chart-panel"><ElevationChart {profile} {units} label="Elevation along the route" onscrub={(d) => (scrubAt = d)} /></div>
       {/if}
+
+      <h2 class="t-section-label section-label">About it</h2>
+      <TrailFacts coords={route.coordinates} {profile} distanceM={route.distanceMeters} climbM={route.elevationGainMeters} {units} />
 
       {#if region}
         <p class="notice route-offline" role="status">

@@ -5,6 +5,7 @@
 // ============================================================
 
 import { navigate, showNew } from 'dusk-dawn';
+import type { WaypointCategory } from '../domain/model';
 
 export type Tab = 'map' | 'activities' | 'routes' | 'maps';
 export const TABS: readonly Tab[] = ['map', 'activities', 'routes', 'maps'];
@@ -240,6 +241,9 @@ export interface WaypointDraft {
   latitude: number;
   longitude: number;
   elevationMeters: number | null;
+  /** What a new pin starts as (from a place tapped on the map). */
+  name?: string;
+  category?: WaypointCategory;
 }
 
 export const ui = new UiState();

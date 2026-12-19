@@ -2,7 +2,9 @@
   // The elevation profile: height over distance, filled underneath, with
   // the lowest and highest points labelled and, while recording, a dot
   // where the walker is. Drawn in SVG with token colours from CSS, so it
-  // follows the theme by itself (style.md §10).
+  // follows the theme by itself (style.md §10). With onscrub, a finger (or
+  // the arrow keys) runs along it, reading out distance and height, and the
+  // screen shows the same spot on its map.
   import { thinProfile } from '../domain/stats';
   import { distanceValue, distanceUnit, elevationValue, elevationUnit, type Units } from '../domain/units';
 
@@ -18,9 +20,12 @@
     done?: number | null;
     label: string;
     compact?: boolean;
+    /** Called with the distance under the finger, and null when it lifts. */
+    onscrub?: (d: number | null) => void;
   }
 
-  let { profile, units, at = null, total = null, done = null, label, compact = false }: Props = $props();
+  let { profile, units, at = null, total = null, done = null, label, compact = false, onscrub }: Props = $props();
+  let scrub = $state<number | null>(null);
 
   // Each chart's clip needs its own id.
   const clipId = `chart-done-${Math.random().toString(36).slice(2, 9)}`;
@@ -59,11 +64,75 @@
     }
     return points[points.length - 1]![1];
   }
-  const dot = $derived(at !== null && span ? { cx: x(Math.min(at, span.length)), cy: y(heightAt(at) ?? span.minE) } : null);
+  const shown = $derived(scrub ?? at);
+  const dot = $derived(shown !== null && span ? { cx: x(Math.min(shown, span.length)), cy: y(heightAt(shown) ?? span.minE) } : null);
+  const readout = $derived(scrub !== null && span ? `${distanceValue(scrub, units)} ${distanceUnit(units)} · ${elevationValue(heightAt(scrub) ?? span.minE, units)} ${elevationUnit(units)}` : null);
+
+  let figure = $state<HTMLElement>();
+  function setScrub(d: number | null) {
+    scrub = d;
+    onscrub?.(d);
+  }
+  function fromPointer(e: PointerEvent) {
+    if (!span || !figure) return;
+    const r = figure.getBoundingClientRect();
+    setScrub(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * span.length);
+  }
+  function down(e: PointerEvent) {
+    if (!onscrub) return;
+    figure?.setPointerCapture?.(e.pointerId);
+    fromPointer(e);
+  }
+  function move(e: PointerEvent) {
+    if (!onscrub) return;
+    // A mouse reads as it hovers; a finger only while it's down.
+    if (e.pointerType === 'mouse' || scrub !== null) fromPointer(e);
+  }
+  function up(e: PointerEvent) {
+    if (onscrub && e.pointerType !== 'mouse') setScrub(null);
+  }
+  function key(e: KeyboardEvent) {
+    if (!onscrub || !span) return;
+    const step = span.length / 50;
+    const now = scrub ?? 0;
+    if (e.key === 'ArrowRight') setScrub(Math.min(span.length, now + step));
+    else if (e.key === 'ArrowLeft') setScrub(Math.max(0, now - step));
+    else if (e.key === 'Home') setScrub(0);
+    else if (e.key === 'End') setScrub(span.length);
+    else if (e.key === 'Escape') setScrub(null);
+    else return;
+    e.preventDefault();
+  }
 </script>
 
 {#if span && points.length > 1}
-  <figure class="elevation-chart" class:is-compact={compact} class:has-done={done !== null && done > 0}>
+  <!-- A slider when it can be scrubbed, a plain figure otherwise. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <figure
+    class="elevation-chart"
+    class:is-compact={compact}
+    class:has-done={done !== null && done > 0}
+    class:is-scrubbable={!!onscrub}
+    bind:this={figure}
+    tabindex={onscrub ? 0 : undefined}
+    role={onscrub ? 'slider' : undefined}
+    aria-label={onscrub ? `${label}. Use the arrow keys to move along it.` : undefined}
+    aria-valuemin={onscrub ? 0 : undefined}
+    aria-valuemax={onscrub ? Math.round(span.length) : undefined}
+    aria-valuenow={onscrub ? Math.round(scrub ?? 0) : undefined}
+    aria-valuetext={onscrub ? (readout ?? 'Start') : undefined}
+    onpointerdown={down}
+    onpointermove={move}
+    onpointerup={up}
+    onpointercancel={up}
+    onpointerleave={(e) => {
+      if (onscrub && e.pointerType === 'mouse') setScrub(null);
+    }}
+    onkeydown={key}
+    onblur={() => {
+      if (onscrub && scrub !== null) setScrub(null);
+    }}
+  >
     <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label="{label}: from {elevationValue(span.minE, units)} to {elevationValue(span.maxE, units)} {elevationUnit(units)} over {distanceValue(span.length, units)} {distanceUnit(units)}">
       <line class="chart-grid" x1="0" x2={W} y1={y(span.maxE)} y2={y(span.maxE)} vector-effect="non-scaling-stroke" />
       <line class="chart-grid" x1="0" x2={W} y1={y(span.minE)} y2={y(span.minE)} vector-effect="non-scaling-stroke" />
@@ -82,6 +151,9 @@
     </svg>
     {#if dot}
       <span class="chart-dot" style:left="{(dot.cx / W) * 100}%" style:top="{(dot.cy / H) * 100}%" aria-hidden="true"></span>
+    {/if}
+    {#if readout && dot}
+      <span class="chart-readout t-data-small" class:is-right={dot.cx > W * 0.6} style:left="{(dot.cx / W) * 100}%" role="status">{readout}</span>
     {/if}
     <span class="chart-label is-top t-data-small">{elevationValue(span.maxE, units)} {elevationUnit(units)}</span>
     <span class="chart-label is-bottom t-data-small">{elevationValue(span.minE, units)} {elevationUnit(units)}</span>

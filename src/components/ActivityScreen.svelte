@@ -4,11 +4,11 @@
   // export, sharing, Health Connect, keeping it as a route, and delete.
   import { countUp } from 'dusk-dawn';
   import { getSession, sessionPoints, sessionWaypoints } from '../db/store';
-  import { boundsOf } from '../domain/geo';
+  import { boundsOf, cumulativeDistances, pointAlong } from '../domain/geo';
   import type { Session, TrackPoint, Waypoint } from '../domain/model';
   import { computeStats } from '../domain/stats';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClimb, formatClock, formatDay, formatDuration, formatPace, formatSpeed, paceUnit, speedUnit, splitPace, splitUnit } from '../domain/units';
-  import { lines } from '../map/geojson';
+  import { empty, lines, point } from '../map/geojson';
   import { isNative } from '../platform/native';
   import { CATEGORY } from '../lib/categories';
   import { exportActivity, removeActivity, renameActivity, saveActivityAsRoute, sendToHealth, type ExportFormat } from '../state/actions';
@@ -16,6 +16,7 @@
   import { ui } from '../state/ui.svelte';
   import { putSession } from '../db/store';
   import ElevationChart from './ElevationChart.svelte';
+  import TrailFacts from './TrailFacts.svelte';
   import MapView from './map/MapView.svelte';
   import ExportActions from './ui/ExportActions.svelte';
   import Icon from './ui/Icon.svelte';
@@ -66,6 +67,16 @@
       out[out.length - 1]!.push([p.longitude, p.latitude]);
     }
     return out;
+  });
+  const flat = $derived(track.flat());
+  const flatCum = $derived(cumulativeDistances(flat));
+  /** The spot a finger is on along the profile, shown on the map (the profile's distance scaled to the line's). */
+  let scrubAt = $state<number | null>(null);
+  const cursor = $derived.by(() => {
+    if (scrubAt === null || flat.length < 2 || !computed?.profile.length) return empty();
+    const profileLength = computed.profile[computed.profile.length - 1]![0] || 1;
+    const p = pointAlong(flat, flatCum, (scrubAt / profileLength) * flatCum[flatCum.length - 1]!);
+    return p ? point(p.point[0], p.point[1]) : empty();
   });
   const fit = $derived(boundsOf([...track.flat(), ...waypoints.map((w) => [w.longitude, w.latitude] as [number, number])]));
   const pins = $derived(waypoints.map((w) => ({ id: w.id, lon: w.longitude, lat: w.latitude, category: w.category, name: w.name })));
@@ -131,7 +142,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {session.name}" overlays={{ track: lines(track) }} {pins} {fit} still onpinclick={openPin} />
+        <MapView label="Map of {session.name}" overlays={{ track: lines(track), cursor }} {pins} {fit} still onpinclick={openPin} />
       </div>
     </div>
 
@@ -154,7 +165,7 @@
 
       <h2 class="t-section-label section-label">Elevation</h2>
       <div class="panel chart-panel">
-        <ElevationChart profile={computed.profile} {units} label="Elevation profile" />
+        <ElevationChart profile={computed.profile} {units} label="Elevation profile" onscrub={(d) => (scrubAt = d)} />
         {#if hasHeights}<p class="t-hint">{session.barometric ? 'Heights from the barometer.' : 'Heights from GPS, smoothed.'}</p>{/if}
       </div>
 
@@ -186,6 +197,11 @@
           </table>
           {#if showFastest}<p class="t-hint splits-legend"><span class="fastest-dot" aria-hidden="true"></span>Fastest {distanceUnit(units)}</p>{/if}
         </div>
+      {/if}
+
+      {#if flat.length > 1}
+        <h2 class="t-section-label section-label">The ground</h2>
+        <TrailFacts coords={flat} profile={computed.profile} distanceM={session.totalDistanceMeters} climbM={session.elevationGainMeters} {units} />
       {/if}
 
       {#if waypoints.length}
