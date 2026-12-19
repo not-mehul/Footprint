@@ -2,6 +2,9 @@ package io.github.notmehul.footprint.tracking
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.notmehul.footprint.nav.Cues
+import io.github.notmehul.footprint.nav.Turn
+import io.github.notmehul.footprint.nav.TurnDirection
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,6 +16,10 @@ data class FollowRoute(
     val turns: Boolean,
     val sound: Boolean,
     val name: String,
+    /** With sound on: "tone", "words" or "both". */
+    val voice: String = "both",
+    /** Where the page found turns to call (the junctions); null to find the bends here. */
+    val cues: Cues? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("coordinates", JSONArray().apply { coordinates.forEach { put(JSONArray().put(it[0]).put(it[1])) } })
@@ -21,6 +28,8 @@ data class FollowRoute(
         put("turns", turns)
         put("sound", sound)
         put("name", name)
+        put("voice", voice)
+        put("cues", cues?.let { c -> JSONObject().put("forward", cuesJson(c.forward)).put("reverse", cuesJson(c.reverse)) } ?: JSONObject.NULL)
     }
 
     companion object {
@@ -35,6 +44,11 @@ data class FollowRoute(
                 if (lon.isFinite() && lat.isFinite()) coords.add(doubleArrayOf(lon, lat))
             }
             if (coords.size < 2) return null
+            val cues = o.optJSONObject("cues")?.let { c ->
+                val forward = parseCues(c.optJSONArray("forward"))
+                val reverse = parseCues(c.optJSONArray("reverse"))
+                if (forward != null && reverse != null) Cues(forward, reverse) else null
+            }
             return FollowRoute(
                 coordinates = coords,
                 thresholdM = o.optDouble("thresholdM", 40.0).takeIf { it.isFinite() && it > 0 } ?: 40.0,
@@ -42,7 +56,28 @@ data class FollowRoute(
                 turns = o.optBoolean("turns", true),
                 sound = o.optBoolean("sound", true),
                 name = o.optString("name", ""),
+                voice = o.optString("voice", "both"),
+                cues = cues,
             )
+        }
+
+        /** [along, angle, direction, announce] for each turn, as the page sends them. */
+        private fun parseCues(arr: JSONArray?): List<Turn>? {
+            if (arr == null) return null
+            val out = ArrayList<Turn>(arr.length())
+            for (i in 0 until arr.length()) {
+                val t = arr.optJSONArray(i) ?: continue
+                val along = t.optDouble(0)
+                val angle = t.optDouble(1)
+                val direction = TurnDirection.fromId(t.optString(2)) ?: continue
+                if (!along.isFinite() || !angle.isFinite()) continue
+                out.add(Turn(along, angle, direction, t.optBoolean(3, true)))
+            }
+            return out
+        }
+
+        private fun cuesJson(turns: List<Turn>) = JSONArray().apply {
+            turns.forEach { put(JSONArray().put(it.along).put(it.angle).put(it.direction.id).put(it.announce)) }
         }
     }
 }
@@ -67,6 +102,8 @@ data class TrackingState(
     val since: Long = 0,
     /** Metres so far, for the notification. */
     val distance: Double = 0.0,
+    /** Say each km or mile as it passes. */
+    val splits: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("active", active)
@@ -81,6 +118,7 @@ data class TrackingState(
         put("bankedMs", bankedMs)
         put("since", since)
         put("distance", distance)
+        put("splits", splits)
     }
 
     fun save(context: Context) {
@@ -109,6 +147,7 @@ data class TrackingState(
             bankedMs = o.optLong("bankedMs"),
             since = o.optLong("since"),
             distance = o.optDouble("distance", 0.0).takeIf { it.isFinite() } ?: 0.0,
+            splits = o.optBoolean("splits"),
         )
     }
 }

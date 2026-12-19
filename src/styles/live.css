@@ -81,6 +81,11 @@
   gap: var(--space-2);
   color: var(--text-heading);
 }
+.approach-arrow {
+  display: inline-flex;
+  color: var(--accent-sage);
+  transition: transform 240ms var(--ease-standard);
+}
 .live-next > .icon {
   color: var(--accent-sage);
 }

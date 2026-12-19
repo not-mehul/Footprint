@@ -11,10 +11,11 @@
 
 import { addPoints, deleteSession, getRoute, getSession, openSession, putSession, putWaypoint, sessionPoints } from '../db/store';
 import { defaultSessionName, newId, type ActivityType, type PlannedRoute, type Session, type TrackPoint, type Waypoint } from '../domain/model';
-import { RouteGuide, type GuideEvent, type GuideState } from '../domain/navigation';
-import { StatsAccumulator, type LiveStats } from '../domain/stats';
+import { RouteGuide, type GuideCues, type GuideEvent, type GuideState, type Turn } from '../domain/navigation';
+import { StatsAccumulator, type LiveStats, type Split } from '../domain/stats';
 import { distanceUnit, splitUnit } from '../domain/units';
-import type { RouteForService } from '../platform/native';
+import { guideCues } from '../map/trails';
+import type { RouteForService, ServiceCue } from '../platform/native';
 import { continueWebRecording, ensureLocation, pointSource } from '../platform/tracker';
 import { app } from './app.svelte';
 
@@ -42,6 +43,8 @@ class Recorder {
 
   private acc: StatsAccumulator | null = null;
   private routeGuide: RouteGuide | null = null;
+  private cues: GuideCues | null = null;
+  private cueJob: AbortController | null = null;
   private pending: TrackPoint[] = [];
   private flushing: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -51,6 +54,8 @@ class Recorder {
   private segment = 0;
   private unsubscribe: (() => void)[] = [];
   private listeners = new Set<(e: GuideEvent) => void>();
+  private splitListeners = new Set<(split: Split, totalMs: number) => void>();
+  private splitsSaid = 0;
   /** Called when the service was stopped outside the page (its notification's Stop). */
   stoppedElsewhere: (() => void) | null = null;
 
@@ -66,6 +71,12 @@ class Recorder {
   onGuideEvent(fn: (e: GuideEvent) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  /** Each km (or mile) as it's completed, with the time recorded so far. */
+  onSplit(fn: (split: Split, totalMs: number) => void): () => void {
+    this.splitListeners.add(fn);
+    return () => this.splitListeners.delete(fn);
   }
 
   /** Starts recording. Resolves false if location was refused. */
@@ -115,6 +126,7 @@ class Recorder {
         batterySaver: app.settings.batterySaver,
         unit: distanceUnit(app.settings.units),
         route: this.routeForService(),
+        splits: app.settings.splitAnnouncements,
       });
       const status = await source.status();
       if (status?.barometer) this.markBarometric();
@@ -261,7 +273,7 @@ class Recorder {
     if (!this.active) return;
     if (this.routeGuide) this.routeGuide.threshold = app.settings.offRouteThresholdM;
     await pointSource()
-      .update({ batterySaver: app.settings.batterySaver, route: this.routeForService(), unit: distanceUnit(app.settings.units) })
+      .update({ batterySaver: app.settings.batterySaver, route: this.routeForService(), unit: distanceUnit(app.settings.units), splits: app.settings.splitAnnouncements })
       .catch(() => undefined);
   }
 
@@ -285,6 +297,7 @@ class Recorder {
     this.pending = [];
     this.lastStored = 0;
     this.alert = null;
+    this.splitsSaid = 0;
     this.stats = this.acc.snapshot();
   }
 
@@ -295,21 +308,40 @@ class Recorder {
   }
 
   private setGuide() {
-    const coords = this.route?.coordinates ?? [];
+    const route = this.route;
+    const coords = route?.coordinates ?? [];
+    this.cueJob?.abort();
+    this.cues = null;
     this.routeGuide = coords.length >= 2 ? new RouteGuide(coords, app.settings.offRouteThresholdM) : null;
     this.guide = this.routeGuide?.state ?? null;
+    if (!this.routeGuide || !route) return;
+    // The junctions take a moment to find (the trail network is read from
+    // the map's tiles); the line's own bends serve until then.
+    const job = new AbortController();
+    this.cueJob = job;
+    void guideCues(coords, job.signal)
+      .then(({ cues }) => {
+        if (job.signal.aborted || this.route?.id !== route.id || !this.routeGuide) return;
+        this.cues = cues;
+        this.routeGuide.setCues(cues);
+        if (this.active) void pointSource().update({ route: this.routeForService() }).catch(() => undefined);
+      })
+      .catch(() => undefined);
   }
 
   private routeForService(): RouteForService | null {
     const r = this.route;
     if (!r || r.coordinates.length < 2) return null;
+    const pack = (turns: Turn[]) => turns.map((t) => [Math.round(t.along * 10) / 10, Math.round(t.angle), t.direction, t.announce] as ServiceCue);
     return {
       coordinates: r.coordinates.map((c) => [c[0], c[1]]),
       thresholdM: app.settings.offRouteThresholdM,
       offRoute: app.settings.offRouteAlerts,
       turns: app.settings.turnAlerts,
       sound: app.settings.alertSound,
+      voice: app.settings.alertVoice,
       name: r.name,
+      cues: this.cues ? { forward: pack(this.cues.forward), reverse: pack(this.cues.reverse) } : null,
     };
   }
 
@@ -352,6 +384,10 @@ class Recorder {
     if (!this.acc || !this.session || p.sessionId !== this.session.id) return;
     if (this.last && p.timestamp <= this.last.timestamp) return;
     this.acc.add(p);
+    if (this.acc.splits.length > this.splitsSaid) {
+      if (keep) for (const split of this.acc.splits.slice(this.splitsSaid)) for (const fn of this.splitListeners) fn(split, this.acc.movingMs);
+      this.splitsSaid = this.acc.splits.length;
+    }
     const lines = this.track;
     const lastLine = lines[lines.length - 1];
     if (!lastLine || p.segment !== this.last?.segment) lines.push([[p.longitude, p.latitude]]);

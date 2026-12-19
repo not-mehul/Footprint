@@ -15,7 +15,7 @@ export interface PointSource {
   pause(): Promise<void>;
   resume(): Promise<void>;
   stop(): Promise<void>;
-  update(options: { batterySaver?: boolean; route?: RouteForService | null; unit?: 'km' | 'mi' }): Promise<void>;
+  update(options: { batterySaver?: boolean; route?: RouteForService | null; unit?: 'km' | 'mi'; splits?: boolean }): Promise<void>;
   /** Points recorded after `after` that the page hasn't seen (a cold start, a sleep). */
   catchUp(sessionId: string, after: number): Promise<TrackPoint[]>;
   /** Stored up to here: the source may forget them. */

@@ -2,7 +2,7 @@
   // Settings (style.md §8.17): appearance, recording, following a route,
   // the map, Health Connect, your data, about.
   import { Stepper, Switch, reveal } from 'dusk-dawn';
-  import { OFF_ROUTE_MAX_M, OFF_ROUTE_MIN_M, type Settings, type ThemeSetting } from '../domain/settings';
+  import { OFF_ROUTE_MAX_M, OFF_ROUTE_MIN_M, type AlertVoice, type Settings, type ThemeSetting } from '../domain/settings';
   import type { Units } from '../domain/units';
   import { Footprint, isNative } from '../platform/native';
   import { app } from '../state/app.svelte';
@@ -18,6 +18,11 @@
     { id: 'system', label: 'System' },
     { id: 'dark', label: 'Dusk' },
     { id: 'light', label: 'Dawn' },
+  ];
+  const VOICES: { id: AlertVoice; label: string }[] = [
+    { id: 'tone', label: 'Tone' },
+    { id: 'words', label: 'Words' },
+    { id: 'both', label: 'Both' },
   ];
   const UNITS: { id: Units; label: string }[] = [
     { id: 'metric', label: 'km, m' },
@@ -85,6 +90,7 @@
       onchange={(v) => void set({ batterySaver: v })}
     />
     <Switch id="switchScreenOn" checked={settings.keepScreenOn} label="Keep the screen on" hint="While the live screen is open. Recording carries on with it off either way." onchange={(v) => void app.set({ keepScreenOn: v })} />
+    <Switch id="switchSplits" checked={settings.splitAnnouncements} label="Say each {settings.units === 'imperial' ? 'mile' : 'km'}" hint="The split time spoken as it passes, with the screen off too." onchange={(v) => void set({ splitAnnouncements: v })} />
   </div>
 
   <h2 class="t-section-label section-label">Following a route</h2>
@@ -99,8 +105,18 @@
         <Stepper id="offRouteThreshold" value={settings.offRouteThresholdM} label="Off-route distance" min={OFF_ROUTE_MIN_M} max={OFF_ROUTE_MAX_M} step={5} unit="m" onchange={(v) => void set({ offRouteThresholdM: v })} />
       </div>
     {/if}
-    <Switch id="switchTurns" checked={settings.turnAlerts} label="Turn alerts" hint="A short buzz about 30 m before a bend of more than 45°." onchange={(v) => void set({ turnAlerts: v })} />
-    <Switch id="switchSound" checked={settings.alertSound} label="Alert sound" hint="A tone with each alert, for when the phone is in a pack." onchange={(v) => void set({ alertSound: v })} />
+    <Switch id="switchTurns" checked={settings.turnAlerts} label="Turn alerts" hint="About 30 m before each junction where the route turns or forks." onchange={(v) => void set({ turnAlerts: v })} />
+    <Switch id="switchSound" checked={settings.alertSound} label="Alert sound" hint="For when the phone is in a pack." onchange={(v) => void set({ alertSound: v })} />
+    {#if settings.alertSound}
+      <div class="settings-row">
+        <span class="settings-row-text"><span class="settings-row-title">Alerts say</span></span>
+        <div class="segmented" role="radiogroup" aria-label="Alerts say">
+          {#each VOICES as v (v.id)}
+            <button type="button" role="radio" aria-checked={settings.alertVoice === v.id} onclick={() => void set({ alertVoice: v.id })}>{v.label}</button>
+          {/each}
+        </div>
+      </div>
+    {/if}
   </div>
 
   <h2 class="t-section-label section-label">Map</h2>

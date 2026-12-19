@@ -11,8 +11,10 @@ import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 import { boundsOf, distance, type Bounds } from '../domain/geo';
 import type { Coord } from '../domain/model';
-import { buildGraph, clipLine, routeBetween, wayCost, type WayLine } from '../domain/router';
-import { tileRange } from '../domain/tiles';
+import { geometricCues, type GuideCues } from '../domain/navigation';
+import { junctionCues } from '../domain/junctions';
+import { buildGraph, clipLine, routeBetween, wayCost, type Graph, type WayLine } from '../domain/router';
+import { tileRange, tilesAlongRoute } from '../domain/tiles';
 import { getResource, online, VECTOR_MAX_ZOOM } from './tilecache';
 
 /** The most tiles one leg reads (about 12 km square at mid latitudes). */
@@ -104,4 +106,33 @@ async function brouter(from: [number, number], to: [number, number], signal?: Ab
   const geom = json.features?.[0]?.geometry;
   if (geom?.type !== 'LineString' || geom.coordinates.length < 2) return null;
   return geom.coordinates.map((c) => (Number.isFinite(c[2]) ? [c[0]!, c[1]!, c[2]!] : [c[0]!, c[1]!]));
+}
+
+/** The most tiles read for a route's network (a route of 60 km or so). */
+const MAX_ROUTE_TILES = 400;
+
+/**
+ * The trail network along a route, from the z14 tiles on the phone (or
+ * fetched, when online and allowed to keep them). Null when none of its
+ * tiles are to hand.
+ */
+export async function routeNetwork(coords: readonly Coord[], signal?: AbortSignal): Promise<Graph | null> {
+  const tiles = tilesAlongRoute(coords, 100, VECTOR_MAX_ZOOM, VECTOR_MAX_ZOOM).slice(0, MAX_ROUTE_TILES);
+  const lines: WayLine[] = [];
+  let found = 0;
+  await Promise.all(
+    tiles.map(async (t) => {
+      const ways = await tileWays(t.x, t.y, signal).catch(() => null);
+      if (!ways) return;
+      found++;
+      for (const w of ways) lines.push(w);
+    }),
+  );
+  return found ? buildGraph(lines) : null;
+}
+
+/** Where to call turns along a route: at its junctions when the map is on the phone, else at its bends. */
+export async function guideCues(coords: readonly Coord[], signal?: AbortSignal): Promise<{ cues: GuideCues; junctions: boolean }> {
+  const graph = await routeNetwork(coords, signal).catch(() => null);
+  return graph ? { cues: junctionCues(coords, graph), junctions: true } : { cues: geometricCues(coords), junctions: false };
 }

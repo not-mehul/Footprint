@@ -6,6 +6,7 @@
 import { addPoints, deleteRoute, deleteSession, getRoute, getSession, putRoute, putSession, putWaypoint, restoreSession, routeWaypoints, sessionPoints, sessionWaypoints, takeRoute, takeSession } from '../db/store';
 import { fileName, hasTimes, ImportError, joinLines, parseTrackFile, routeToGeoJson, routeToGpx, sessionToGeoJson, sessionToGpx, type ImportResult } from '../domain/formats';
 import { lineLength, simplify } from '../domain/geo';
+import { reversedRoute } from '../domain/plan';
 import { newId, type ActivityType, type Coord, type PlannedRoute, type Session, type TrackPoint, type Waypoint } from '../domain/model';
 import { computeStats, lineClimb, linesClimb } from '../domain/stats';
 import { splitUnit } from '../domain/units';
@@ -88,6 +89,14 @@ export async function renameRoute(id: string, name: string): Promise<void> {
   if (!r || !name.trim()) return;
   await putRoute({ ...r, name: name.trim() });
   await app.refresh();
+}
+
+export async function reverseRoute(id: string): Promise<void> {
+  const r = await getRoute(id);
+  if (!r) return;
+  await putRoute(reversedRoute(r));
+  await app.refresh();
+  ui.notify(`${quote(r.name)} now runs the other way.`, 'success');
 }
 
 // ---------- export ----------

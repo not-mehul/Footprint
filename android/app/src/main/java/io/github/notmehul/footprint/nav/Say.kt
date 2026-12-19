@@ -19,6 +19,7 @@ import kotlin.math.sin
  */
 object Say {
     fun pattern(e: GuideEvent): LongArray = when (e) {
+        GuideEvent.Joined -> longArrayOf(0, 80)
         is GuideEvent.OffRoute -> longArrayOf(0, 400, 150, 400)
         GuideEvent.BackOnRoute -> longArrayOf(0, 80)
         is GuideEvent.TurnAhead -> longArrayOf(0, 120, 100, 120)
@@ -27,6 +28,7 @@ object Say {
 
     /** Hz: low for trouble, higher for direction. */
     fun tones(e: GuideEvent): DoubleArray = when (e) {
+        GuideEvent.Joined -> doubleArrayOf(523.0, 659.0)
         is GuideEvent.OffRoute -> doubleArrayOf(392.0, 330.0)
         GuideEvent.BackOnRoute -> doubleArrayOf(523.0)
         is GuideEvent.TurnAhead -> doubleArrayOf(659.0, 659.0)
@@ -35,6 +37,7 @@ object Say {
 
     /** The line for the notification: "Turn left in 30 m". */
     fun words(e: GuideEvent, unit: String, routeName: String): String = when (e) {
+        GuideEvent.Joined -> if (routeName.isBlank()) "On the route" else "On $routeName"
         is GuideEvent.OffRoute -> "Off the route, ${short(e.distance, unit)} away"
         GuideEvent.BackOnRoute -> "Back on the route"
         is GuideEvent.TurnAhead -> "${e.turn.direction.words} in ${short(e.distance, unit)}"

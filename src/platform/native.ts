@@ -9,6 +9,11 @@
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { ActivityType } from '../domain/model';
+import type { TurnDirection } from '../domain/navigation';
+import type { AlertVoice } from '../domain/settings';
+
+/** A turn call as the service takes it: [metres along, angle, direction, said out loud]. */
+export type ServiceCue = [number, number, TurnDirection, boolean];
 
 /** A point as the service keeps it: [timestamp, lat, lon, altitude, accuracy, speed, segment]. */
 export type NativePoint = [number, number, number, number | null, number, number | null, number];
@@ -20,7 +25,11 @@ export interface RouteForService {
   offRoute: boolean;
   turns: boolean;
   sound: boolean;
+  /** With sound on: a tone, the words, or both. */
+  voice: AlertVoice;
   name: string;
+  /** Turn calls for each way along the route; null leaves the service to find the bends itself. */
+  cues: { forward: ServiceCue[]; reverse: ServiceCue[] } | null;
 }
 
 export interface TrackingOptions {
@@ -32,6 +41,8 @@ export interface TrackingOptions {
   /** "km" or "mi", for the notification's distance. */
   unit: 'km' | 'mi';
   route: RouteForService | null;
+  /** Say each km or mile as it passes. */
+  splits: boolean;
 }
 
 export interface TrackingStatus {
@@ -55,7 +66,7 @@ export interface FootprintPlugin {
   resumeTracking(): Promise<TrackingStatus>;
   stopTracking(): Promise<TrackingStatus>;
   trackingStatus(): Promise<TrackingStatus>;
-  updateTracking(options: { batterySaver?: boolean; route?: RouteForService | null; unit?: 'km' | 'mi' }): Promise<void>;
+  updateTracking(options: { batterySaver?: boolean; route?: RouteForService | null; unit?: 'km' | 'mi'; splits?: boolean }): Promise<void>;
   /** Points kept since `after` (a timestamp), oldest first, at most `limit`. */
   drainPoints(options: { sessionId: string; after: number; limit?: number }): Promise<{ points: NativePoint[]; more: boolean }>;
   /** The page has stored everything up to `upTo`: the service may let it go. */

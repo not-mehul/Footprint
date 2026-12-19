@@ -35,6 +35,7 @@ import io.github.notmehul.footprint.R
 import io.github.notmehul.footprint.nav.Guide
 import io.github.notmehul.footprint.nav.GuideEvent
 import io.github.notmehul.footprint.nav.Say
+import io.github.notmehul.footprint.nav.Voice
 import java.util.concurrent.Executors
 import kotlin.math.max
 
@@ -65,6 +66,9 @@ class TrackingService : Service(), LocationListenerCompat, SensorEventListener {
     private var foreground = false
     private var barometerOn = false
     private var converter: AltitudeConverter? = null
+    private var voice: Voice? = null
+    private var splitsDone = 0
+    private var splitStartMs = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -93,6 +97,8 @@ class TrackingService : Service(), LocationListenerCompat, SensorEventListener {
     }
 
     override fun onDestroy() {
+        voice?.shutdown()
+        voice = null
         stopLocation()
         stopBarometer()
         if (running === this) running = null
@@ -113,6 +119,8 @@ class TrackingService : Service(), LocationListenerCompat, SensorEventListener {
         if (!goForeground(next)) return
         if (starting) {
             odometer = Odometer(next.distance)
+            splitsDone = (next.distance / splitMeters(next.unit)).toInt()
+            splitStartMs = recordedMs(next)
             lastTime = 0
             cadence.reset()
             next.sessionId?.let { id -> io.execute { runCatching { store.forgetStale(id, System.currentTimeMillis()) } } }
@@ -121,9 +129,14 @@ class TrackingService : Service(), LocationListenerCompat, SensorEventListener {
         cadence.batterySaver = next.batterySaver
         if (!sameLine(next.route, guideRoute)) {
             guideRoute = next.route
-            guide = next.route?.let { Guide(it.coordinates, it.thresholdM) }
+            guide = next.route?.let { Guide(it.coordinates, it.thresholdM, it.cues) }
         } else {
-            next.route?.let { guide?.threshold = it.thresholdM }
+            next.route?.let { r ->
+                guide?.threshold = r.thresholdM
+                // The junctions, found by the page a moment after the route was sent.
+                if (r.cues != null && r.cues != guideRoute?.cues) guide?.cues = r.cues
+                guideRoute = r
+            }
         }
         startBarometer()
         if (next.paused) stopLocation() else startLocation()
@@ -215,6 +228,7 @@ class TrackingService : Service(), LocationListenerCompat, SensorEventListener {
         }
         odometer.onFix(lat, lon, accuracy, s.segment)
         guide?.let { g -> s.route?.let { r -> say(g.update(lat, lon, accuracy), r) } }
+        saySplits(s)
 
         val segment = s.segment
         io.execute {
@@ -281,12 +295,31 @@ class TrackingService : Service(), LocationListenerCompat, SensorEventListener {
             val wanted = when (e) {
                 is GuideEvent.OffRoute, GuideEvent.BackOnRoute -> route.offRoute
                 is GuideEvent.TurnAhead -> route.turns
-                GuideEvent.Arrived -> route.offRoute || route.turns
+                GuideEvent.Joined, GuideEvent.Arrived -> route.offRoute || route.turns
             }
             if (!wanted) continue
             Say.vibrate(this, e)
-            if (route.sound) Say.beep(e)
+            if (route.sound && route.voice != "words") Say.beep(e)
+            if (route.sound && route.voice != "tone") speaker().say(Voice.words(e, state.unit, route.name))
             postAlert(Say.words(e, state.unit, route.name))
+        }
+    }
+
+    private fun speaker(): Voice = voice ?: Voice(this).also { voice = it }
+
+    private fun splitMeters(unit: String) = if (unit == "mi") 1609.344 else 1000.0
+
+    /** Time recorded so far, pauses left out: the notification's clock. */
+    private fun recordedMs(s: TrackingState) = s.bankedMs + if (s.since > 0) (System.currentTimeMillis() - s.since).coerceAtLeast(0) else 0
+
+    /** Each km or mile as the odometer passes it, spoken if asked for. */
+    private fun saySplits(s: TrackingState) {
+        val unitM = splitMeters(s.unit)
+        while (odometer.meters >= (splitsDone + 1) * unitM) {
+            splitsDone += 1
+            val total = recordedMs(s)
+            if (s.splits) speaker().say(Voice.split(splitsDone, total - splitStartMs, total, s.unit, s.type == "run"))
+            splitStartMs = total
         }
     }
 

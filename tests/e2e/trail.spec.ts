@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { offline, open, walk } from './helpers';
 
 // On the trail: the live controls fit on a phone without scrolling, the map
@@ -89,4 +91,55 @@ test('dropping a pin on the map shows the cross only while placing', async ({ pa
   await page.click('#dropHere');
   await expect(page.locator('#pinName')).toBeVisible();
   await expect(page.locator('.map-crosshair')).toHaveCount(0);
+});
+
+// Following a route: the way to its start, then the loop walked the other way round.
+const LOOP = new URL('./fixtures/loop.gpx', import.meta.url);
+
+async function importLoop(page: Page) {
+  await page.click('#tab-routes');
+  await page.setInputFiles('#routeFile', fileURLToPath(LOOP));
+  await page.click('#keepImport');
+  await expect(page.locator('h1.screen-header-title')).toHaveText('Cairn loop');
+}
+
+function loopPoints(): { lat: number; lon: number }[] {
+  const gpx = readFileSync(LOOP, 'utf8');
+  return [...gpx.matchAll(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g)].map((m) => ({ lat: Number(m[1]), lon: Number(m[2]) }));
+}
+
+test('following a route shows the way to its start, and works walked the other way', async ({ page, context }) => {
+  await open(page, context);
+  await importLoop(page);
+  await page.click('#followRoute');
+  await expect(page.locator('#liveDistance')).toBeVisible();
+  // In the middle of the loop, about a kilometre from its start, to the east.
+  await walk(page, context, 2);
+  await expect(page.locator('#approach')).toContainText(/Route start 1\.\d km east/);
+  await expect(page.locator('#guideBanner')).toHaveCount(0);
+
+  const back = loopPoints().reverse();
+  const said: string[] = [];
+  for (const [i, p] of back.entries()) {
+    await context.setGeolocation({ latitude: p.lat, longitude: p.lon, accuracy: 5 });
+    await page.waitForTimeout(120);
+    const banner = page.locator('#guideBanner .notice-title');
+    if (await banner.count()) {
+      const text = (await banner.textContent())!.trim();
+      if (said[said.length - 1] !== text) said.push(text);
+    }
+    if (i === 20) await expect(page.locator('.live-chart .elevation-chart.has-done')).toBeVisible();
+  }
+  expect(said[0]).toBe('On the route');
+  expect(said.filter((t) => t === 'You’ve arrived')).toHaveLength(1);
+  expect(said[said.length - 1]).toBe('You’ve arrived');
+  expect(said).not.toContain('Off the route');
+});
+
+test('a route can be turned round', async ({ page, context }) => {
+  await open(page, context);
+  await importLoop(page);
+  await page.click('#routeMore');
+  await page.click('#reverseRoute');
+  await expect(page.getByText('“Cairn loop” now runs the other way.')).toBeVisible();
 });

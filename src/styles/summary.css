@@ -67,6 +67,16 @@
   stroke-width: 2;
   stroke-linejoin: round;
 }
+/* Following a route: what's walked strong, what's ahead faint. */
+.has-done .chart-line:not(.is-done) {
+  opacity: 0.4;
+}
+.has-done .chart-area:not(.is-done) {
+  opacity: 0.5;
+}
+.chart-area.is-done {
+  fill: rgba(var(--accent-amber-rgb), 0.3);
+}
 .chart-grid {
   stroke: var(--chart-grid);
   stroke-width: 1;

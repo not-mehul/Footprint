@@ -14,11 +14,16 @@
     at?: number | null;
     /** How far the route goes, when the profile is still being drawn. */
     total?: number | null;
+    /** The part already walked, up to this distance, drawn stronger. */
+    done?: number | null;
     label: string;
     compact?: boolean;
   }
 
-  let { profile, units, at = null, total = null, label, compact = false }: Props = $props();
+  let { profile, units, at = null, total = null, done = null, label, compact = false }: Props = $props();
+
+  // Each chart's clip needs its own id.
+  const clipId = `chart-done-${Math.random().toString(36).slice(2, 9)}`;
 
   const W = 600;
   const H = $derived(compact ? 90 : 160);
@@ -58,12 +63,19 @@
 </script>
 
 {#if span && points.length > 1}
-  <figure class="elevation-chart" class:is-compact={compact}>
+  <figure class="elevation-chart" class:is-compact={compact} class:has-done={done !== null && done > 0}>
     <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label="{label}: from {elevationValue(span.minE, units)} to {elevationValue(span.maxE, units)} {elevationUnit(units)} over {distanceValue(span.length, units)} {distanceUnit(units)}">
       <line class="chart-grid" x1="0" x2={W} y1={y(span.maxE)} y2={y(span.maxE)} vector-effect="non-scaling-stroke" />
       <line class="chart-grid" x1="0" x2={W} y1={y(span.minE)} y2={y(span.minE)} vector-effect="non-scaling-stroke" />
       <path class="chart-area" d={area} />
       <path class="chart-line" d={path} vector-effect="non-scaling-stroke" />
+      {#if done !== null && done > 0}
+        <clipPath id={clipId}><rect x="0" y="0" width={x(Math.min(done, span.length))} height={H} /></clipPath>
+        <g clip-path="url(#{clipId})">
+          <path class="chart-area is-done" d={area} />
+          <path class="chart-line is-done" d={path} vector-effect="non-scaling-stroke" />
+        </g>
+      {/if}
       {#if dot}
         <line class="chart-cursor" x1={dot.cx} x2={dot.cx} y1={PAD.top} y2={H - PAD.bottom} vector-effect="non-scaling-stroke" />
       {/if}

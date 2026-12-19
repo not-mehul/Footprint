@@ -5,12 +5,11 @@
   import { getRoute, routeWaypoints } from '../db/store';
   import { boundsOf, cumulativeDistances } from '../domain/geo';
   import { newId, type ActivityType, type PlannedRoute, type Waypoint } from '../domain/model';
-  import { findTurns } from '../domain/navigation';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatBytes, formatDurationWords } from '../domain/units';
   import { estimateMs, recentRunSpeed } from '../domain/stats';
   import { ESTIMATED_TILE_BYTES } from '../domain/tiles';
   import { line } from '../map/geojson';
-  import { exportRoute, quickStart, removeRoute, renameRoute, type ExportFormat } from '../state/actions';
+  import { exportRoute, quickStart, removeRoute, renameRoute, reverseRoute, type ExportFormat } from '../state/actions';
   import { app } from '../state/app.svelte';
   import { corridorPaths, downloads, newRegion } from '../state/downloads.svelte';
   import { putRegion } from '../db/store';
@@ -60,7 +59,6 @@
     });
     return out;
   });
-  const turns = $derived(route ? findTurns(route.coordinates).length : 0);
   const region = $derived(app.regions.find((r) => r.routeId === id) ?? null);
   const job = $derived(region ? downloads.job(region.id) : null);
   const following = $derived(recorder.active && recorder.route?.id === id);
@@ -69,13 +67,12 @@
   const hasHeights = $derived(profile.length > 1);
   const runSpeed = $derived(recentRunSpeed(app.sessions));
   const estimate = $derived(route ? estimateMs(route.distanceMeters, hasHeights ? route.elevationGainMeters : 0, type, runSpeed) : 0);
-  /** What following it will say, and how often: the alert distance and its bends. */
+  /** What following it will say. */
   const alertsLine = $derived.by(() => {
     const s = app.settings;
-    const bends = turns === 1 ? 'its one bend' : turns ? `each of its ${turns} bends` : null;
-    if (!s.offRouteAlerts && !(s.turnAlerts && bends)) return 'Alerts are off for following a route; turn them on in Settings.';
-    const parts = [s.offRouteAlerts ? `an alert if you stray ${s.offRouteThresholdM} m` : null, s.turnAlerts && bends ? `a heads-up before ${bends}` : null].filter(Boolean);
-    return `Following it, you’ll get ${parts.join(', and ')}.`;
+    if (!s.offRouteAlerts && !s.turnAlerts) return 'Alerts are off for following a route; turn them on in Settings.';
+    const parts = [s.offRouteAlerts ? `an alert if you stray ${s.offRouteThresholdM} m` : null, s.turnAlerts ? 'a heads-up before each junction where it turns or forks' : null].filter(Boolean);
+    return `Following it, either way round, you’ll get ${parts.join(', and ')}.`;
   });
 
   async function follow() {
@@ -192,6 +189,11 @@
         <button type="button" class="menu-row" id="downloadCorridor" onclick={downloadCorridor}>
           <Icon name="cloudOff" size={20} /><span class="menu-row-text">Map for offline</span>
           <span class="menu-row-value">{region ? (region.remaining > 0 ? 'Resume' : 'Kept') : ''}</span><Icon name="chevronRight" size={18} />
+        </button>
+      </li>
+      <li>
+        <button type="button" class="menu-row" id="reverseRoute" onclick={() => run(() => reverseRoute(id))}>
+          <Icon name="arrowLeftRight" size={20} /><span class="menu-row-text">Reverse direction</span>
         </button>
       </li>
       <li>

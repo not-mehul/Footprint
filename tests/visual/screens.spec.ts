@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { open, walk } from '../e2e/helpers';
 
@@ -97,6 +98,27 @@ for (const scheme of ['dark', 'light'] as const) {
     await snap(page, name('route-choices'));
     await page.click('#choosePlan');
     await snap(page, name('planner'));
+  });
+
+  test(`following a route, ${scheme}`, async ({ page, context }) => {
+    await start(page, context, scheme);
+    await page.click('#tab-routes');
+    await page.setInputFiles('#routeFile', LOOP);
+    await page.click('#keepImport');
+    await page.click('#followRoute');
+    await expect(page.locator('#liveDistance')).toBeVisible();
+    await walk(page, context, 2);
+    await expect(page.locator('#approach')).toBeVisible();
+    await snap(page, name('live-approach'));
+    const gpx = readFileSync(LOOP, 'utf8');
+    const pts = [...gpx.matchAll(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g)].slice(0, 30);
+    for (const m of pts) {
+      await context.setGeolocation({ latitude: Number(m[1]), longitude: Number(m[2]), accuracy: 5 });
+      await page.waitForTimeout(120);
+    }
+    await expect(page.locator('.live-chart .has-done')).toBeVisible();
+    await page.waitForTimeout(8500);
+    await snap(page, name('live-following'));
   });
 
   test(`first run without location, ${scheme}`, async ({ page }) => {

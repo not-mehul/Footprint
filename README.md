@@ -28,8 +28,12 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 ### Follow a route
 
 - **Import GPX, KML or GeoJSON** from a file, or open one with Footprint from another app. Waypoints come along too. A file with times can be kept as an activity instead.
-- **Off-route alerts** when you are more than 40 m from the line (you can change the distance). Two fixes in a row must agree, and a vague fix is ignored.
-- **Turn alerts** about 30 m before each bend sharper than 45°: "Bear left", "Sharp right". Each kind of alert has its own vibration and tone, so you can tell them apart without looking. They come with the screen off.
+- **Either way round.** Footprint works out which way you're walking, so a loop walked backwards gets the right turns and counts down to its real end. **Reverse direction** turns a route round for good.
+- **Junction alerts** where the route turns or forks, read from the trail network in the map: "Turn left", "Keep right". Going straight on past a side path says nothing, and GPS wander on a recorded track raises no false alarms. Off the trail network, the line's own bends are called.
+- **Off-route alerts** when you are more than 40 m from the line (you can change the distance). They wait until you've reached the route; until then an arrow points to its start.
+- **Spoken, buzzed or both.** Each kind of alert has its own vibration and tone, and the words are spoken too if you like ("Turn left in 30 metres"), with the screen off. Runners can have each km or mile read out.
+- **The route ahead:** its profile with the part walked, distance and climb to go, your finish time at your pace so far, and the sunset, with a warning if you'll finish after dark.
+- **Heading:** a cone on your position shows which way you face, and the map can turn with you.
 
 ### Plan
 

@@ -26,6 +26,8 @@ export interface StyleOptions {
 export const OVERLAYS = ['route', 'track', 'plan', 'area', 'ends', 'position', 'trail-hint'] as const;
 
 /** The chevron drawn along lines, added to each map as an SDF image (see MapView). */
+/** The cone on the position dot, pointing where the phone faces (an SDF image MapView draws). */
+export const CONE = 'fp-cone';
 export const ARROW = 'fp-arrow';
 export type Overlay = (typeof OVERLAYS)[number];
 
@@ -363,6 +365,22 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
         'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 0, ['*', ['coalesce', ['get', 'accuracy'], 10], 0.0000085], 22, ['*', ['coalesce', ['get', 'accuracy'], 10], 35]],
         'circle-pitch-alignment': 'map',
       },
+    },
+    {
+      id: 'position-heading',
+      type: 'symbol',
+      source: 'position',
+      filter: ['has', 'heading'],
+      layout: {
+        'icon-image': CONE,
+        'icon-size': 1,
+        'icon-rotate': ['get', 'heading'],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-color': c.bright, 'icon-opacity': 0.55 },
     },
     {
       id: 'position',

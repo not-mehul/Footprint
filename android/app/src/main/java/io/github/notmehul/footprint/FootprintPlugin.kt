@@ -147,6 +147,7 @@ class FootprintPlugin : Plugin(), Tracking.Listener {
             batterySaver = call.getBoolean("batterySaver", false) == true,
             unit = call.getString("unit") ?: "km",
             route = FollowRoute.from(call.getObject("route")),
+            splits = call.getBoolean("splits", false) == true,
         )
         call.resolve(status(Tracking.start(context, s)))
     }
@@ -179,6 +180,7 @@ class FootprintPlugin : Plugin(), Tracking.Listener {
             var n = s
             if (data.has("batterySaver")) n = n.copy(batterySaver = data.optBoolean("batterySaver"))
             if (data.has("unit")) n = n.copy(unit = data.optString("unit", n.unit))
+            if (data.has("splits")) n = n.copy(splits = data.optBoolean("splits"))
             if (data.has("route")) n = n.copy(route = FollowRoute.from(data.optJSONObject("route")))
             n
         }

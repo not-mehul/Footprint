@@ -9,6 +9,8 @@ import type { Units } from './units';
 
 export type ThemeSetting = 'system' | 'dark' | 'light';
 export type AutoBackup = 'daily' | 'weekly' | 'monthly' | 'off';
+/** What an alert sounds like: a tone, the words spoken, or both. */
+export type AlertVoice = 'tone' | 'words' | 'both';
 
 export interface Settings {
   theme: ThemeSetting;
@@ -23,8 +25,12 @@ export interface Settings {
   offRouteAlerts: boolean;
   offRouteThresholdM: number;
   turnAlerts: boolean;
-  /** Spoken or beeped alerts besides the vibration. */
+  /** A sound with each alert, besides the vibration. */
   alertSound: boolean;
+  /** What that sound is. */
+  alertVoice: AlertVoice;
+  /** Say each km (or mile) as it passes: the split time, and the pace on a run. */
+  splitAnnouncements: boolean;
   contours: boolean;
   hillshade: boolean;
   terrain3d: boolean;
@@ -58,6 +64,8 @@ export function defaultSettings(deviceId: string): Settings {
     offRouteThresholdM: 40,
     turnAlerts: true,
     alertSound: true,
+    alertVoice: 'both',
+    splitAnnouncements: false,
     contours: true,
     hillshade: true,
     terrain3d: false,

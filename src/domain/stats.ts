@@ -438,3 +438,22 @@ export function recentRunSpeed(sessions: readonly { type: ActivityType; totalDis
   const ms = runs.reduce((a, s) => a + s.movingTimeMs, 0);
   return meters / (ms / 1000);
 }
+
+/**
+ * How long the rest of a route should take, on the walker's own form so
+ * far: the rule's estimate for what's left, scaled by how the time taken
+ * compares with the rule's estimate for what's done (once there's enough
+ * done to tell, and within reason).
+ */
+export function remainingMs(
+  left: { distanceM: number; climbM: number },
+  done: { distanceM: number; climbM: number; movingMs: number },
+  type: ActivityType,
+  runSpeed: number | null = null,
+): number {
+  const base = estimateMs(left.distanceM, left.climbM, type, runSpeed);
+  if (done.distanceM < 1000 || done.movingMs < 10 * 60_000) return base;
+  const expected = estimateMs(done.distanceM, done.climbM, type, runSpeed);
+  const form = Math.min(2.5, Math.max(0.4, done.movingMs / Math.max(1, expected)));
+  return base * form;
+}

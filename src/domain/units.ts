@@ -134,3 +134,10 @@ export function weekStart(t = Date.now()): number {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return d.getTime();
 }
+
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+
+/** A bearing as a direction in words: "north-east". */
+export function compassWord(bearingDeg: number): string {
+  return COMPASS[Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8]!;
+}

@@ -11,7 +11,7 @@
   import type { WaypointCategory } from '../../domain/model';
   import type { FC } from '../../map/geojson';
   import { contourUrl, loadMapLibre } from '../../map/maplibre';
-  import { ARROW, buildStyle, OVERLAYS, type Overlay } from '../../map/style';
+  import { ARROW, buildStyle, CONE, OVERLAYS, type Overlay } from '../../map/style';
   import { endsOf } from '../../map/geojson';
   import { CATEGORY } from '../../lib/categories';
   import { online } from '../../map/tilecache';
@@ -43,6 +43,8 @@
     fit?: Bounds | null;
     /** Keeps the view centred here while set (follow mode). */
     follow?: [number, number] | null;
+    /** While following: turns the map so this bearing is up (the way the walker faces). */
+    bearing?: number | null;
     /** Where to open when there is nothing to fit. */
     center?: [number, number] | null;
     zoom?: number;
@@ -64,7 +66,7 @@
     children?: Snippet;
   }
 
-  let { label, overlays = {}, pins = [], fit = null, follow = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
+  let { label, overlays = {}, pins = [], fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
 
   let container: HTMLDivElement;
   let map = $state.raw<MlMap | null>(null);
@@ -147,6 +149,22 @@
     m.addImage(ARROW, g.getImageData(0, 0, size, size), { sdf: true, pixelRatio: 2 });
   }
 
+  /** The heading cone: a soft wedge pointing up from the dot, an SDF image the style colours. */
+  function addCone(m: MlMap) {
+    if (m.hasImage(CONE)) return;
+    const size = 96;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = token('--text-heading');
+    g.beginPath();
+    g.moveTo(size / 2, size / 2);
+    g.arc(size / 2, size / 2, size / 2 - 2, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+    g.closePath();
+    g.fill();
+    m.addImage(CONE, g.getImageData(0, 0, size, size), { sdf: true, pixelRatio: 2 });
+  }
+
   function applyOverlays(m: MlMap) {
     for (const id of OVERLAYS) {
       const data = id === 'ends' && !overlays.ends ? endsOf(overlays.track ?? overlays.route, ends) : overlays[id];
@@ -186,10 +204,12 @@
         m.on('error', () => undefined);
         m.on('styleimagemissing', (e) => {
           if (e.id === ARROW) addArrow(m!);
+          if (e.id === CONE) addCone(m!);
         });
         foldCredits(container);
         m.on('load', () => {
           addArrow(m!);
+          addCone(m!);
           applyOverlays(m!);
           map = m;
           onready?.(m!);
@@ -300,11 +320,14 @@
     firstFit = false;
   });
 
+  // Turned to face the walker while asked; north up again after.
+  let turned = false;
   $effect(() => {
     const at = follow;
     if (!map || !at) return;
     if (map.isMoving()) return;
-    map.easeTo({ center: at, zoom: Math.max(map.getZoom(), 14), duration: saver ? 0 : 600 });
+    map.easeTo({ center: at, zoom: Math.max(map.getZoom(), 14), bearing: bearing ?? (turned ? 0 : map.getBearing()), duration: saver ? 0 : 600 });
+    turned = bearing !== null;
   });
 
   export function getMap(): MlMap | null {

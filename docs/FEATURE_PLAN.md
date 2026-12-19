@@ -1,5 +1,7 @@
 # Features: what works, what doesn't, and the road to an AllTrails-class app
 
+**Status:** Phase A is done. Choices made: phases in order A to E, Waymarked Trails for discovery, a simple published difficulty rule, and satellite imagery as an option with its attribution.
+
 The goal is AllTrails-like functionality without the social and crowdsourced parts. That means:
 
 - finding a trail, and judging whether it suits you;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeStats, estimateMs, lineClimb, linesClimb, recentRunSpeed, StatsAccumulator, thinProfile } from '../../src/domain/stats';
+import { computeStats, estimateMs, lineClimb, linesClimb, recentRunSpeed, StatsAccumulator, thinProfile, remainingMs } from '../../src/domain/stats';
 import { walk } from './fixtures';
 
 describe('stats', () => {
@@ -123,5 +123,16 @@ describe('route time estimates', () => {
     ];
     expect(recentRunSpeed(runs)).toBeCloseTo(10_000 / 3000, 6);
     expect(recentRunSpeed([])).toBeNull();
+  });
+});
+
+describe('time left on a route', () => {
+  it('uses the rule until enough is done, then the walker’s own form', () => {
+    const left = { distanceM: 5000, climbM: 0 };
+    expect(remainingMs(left, { distanceM: 200, climbM: 0, movingMs: 120_000 }, 'hike')).toBeCloseTo(3_600_000, -3);
+    // 5 km done in 1 h 30 (the rule says 1 h): half as slow again for the rest.
+    expect(remainingMs(left, { distanceM: 5000, climbM: 0, movingMs: 5_400_000 }, 'hike')).toBeCloseTo(5_400_000, -3);
+    // Wildly fast or slow form is held within reason.
+    expect(remainingMs(left, { distanceM: 5000, climbM: 0, movingMs: 600_000 }, 'hike')).toBeCloseTo(1_440_000, -3);
   });
 });

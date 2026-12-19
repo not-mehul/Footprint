@@ -189,7 +189,12 @@ export function pointAlong(coords: readonly Coord[], cumulative: readonly number
 
 /** Douglas–Peucker simplification to a tolerance in metres. Keeps the ends. */
 export function simplify<T extends Coord>(coords: readonly T[], toleranceM: number): T[] {
-  if (coords.length <= 2) return [...coords];
+  return simplifyIndices(coords, toleranceM).map((i) => coords[i]!);
+}
+
+/** The indices of the vertices Douglas–Peucker keeps, in order. */
+export function simplifyIndices(coords: readonly Coord[], toleranceM: number): number[] {
+  if (coords.length <= 2) return coords.map((_, i) => i);
   const first = coords[0]!;
   const proj = localProjection(first[1], first[0]);
   const xy = coords.map((c) => proj.toXY(c[1], c[0]));
@@ -219,7 +224,14 @@ export function simplify<T extends Coord>(coords: readonly T[], toleranceM: numb
       stack.push([s, maxI], [maxI, e]);
     }
   }
-  return coords.filter((_, i) => keep[i]);
+  const out: number[] = [];
+  keep.forEach((k, i) => k && out.push(i));
+  return out;
+}
+
+/** The line run the other way. */
+export function reverseLine<T extends Coord>(coords: readonly T[]): T[] {
+  return [...coords].reverse();
 }
 
 /** A line resampled every `step` metres along it (ends kept), for even spacing. */

@@ -7,9 +7,13 @@
   // recording; the chip under the tabs brings it back.
   import { untrack } from 'svelte';
   import { sessionWaypoints } from '../db/store';
-  import { turnWords } from '../domain/navigation';
+  import { cumulativeDistances } from '../domain/geo';
+  import { isLeft, turnWords } from '../domain/navigation';
+  import { lineClimb, recentRunSpeed, remainingMs } from '../domain/stats';
+  import { isDark, nextSunset, sunTimes } from '../domain/sun';
+  import { watchHeading } from '../platform/heading';
   import type { Waypoint } from '../domain/model';
-  import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClimb, formatDuration, formatGrade, formatPace, formatSpeed, paceUnit, shortDistance, speedUnit } from '../domain/units';
+  import { compassWord, distanceUnit, distanceValue, elevationUnit, elevationValue, formatClimb, formatClock, formatDuration, formatGrade, formatPace, formatSpeed, paceUnit, shortDistance, speedUnit } from '../domain/units';
   import { empty, line, lines, point } from '../map/geojson';
   import { keepAwake } from '../platform/screen';
   import { finishActivity, quickPin } from '../state/actions';
@@ -34,7 +38,15 @@
   const last = $derived(recorder.last);
   const hasHeights = $derived(s?.altitude !== null && s?.altitude !== undefined);
 
-  let following = $state(true);
+  /** Following the walker: off, centred with north up, or centred and turned the way they face. */
+  let followMode = $state<'off' | 'follow' | 'heading'>('follow');
+  const following = $derived(followMode !== 'off');
+  let heading = $state<number | null>(null);
+  $effect(() => watchHeading((h) => (heading = h)));
+  function cycleFollow() {
+    followMode = followMode === 'off' ? 'follow' : followMode === 'follow' && heading !== null ? 'heading' : followMode === 'follow' ? 'off' : 'off';
+  }
+  const mapBearing = $derived(followMode === 'heading' ? heading : null);
   let menuOpen = $state(false);
   let finishing = $state(false);
   let pinning = $state(false);
@@ -54,8 +66,49 @@
   const overlays = $derived({
     track: lines(trackShown),
     route: recorder.route ? line(recorder.route.coordinates) : empty(),
-    position: last ? point(last.longitude, last.latitude, { accuracy: last.accuracyMeters }) : empty(),
+    position: last ? point(last.longitude, last.latitude, heading === null ? { accuracy: last.accuracyMeters } : { accuracy: last.accuracyMeters, heading }) : empty(),
   });
+
+  // ---------- the route ahead ----------
+  const route = $derived(recorder.route);
+  /** The route's heights, [metres along, height], the way the walker is going. */
+  const routeProfile = $derived.by(() => {
+    const coords = route?.coordinates ?? [];
+    if (coords.length < 2) return [];
+    const cum = cumulativeDistances(coords);
+    const length = cum[cum.length - 1]!;
+    const out: [number, number][] = [];
+    coords.forEach((c, i) => {
+      if (c[2] !== undefined && Number.isFinite(c[2])) out.push([cum[i]!, c[2]]);
+    });
+    if (guide?.direction !== -1) return out;
+    return out.map(([d, e]) => [length - d, e] as [number, number]).reverse();
+  });
+  const climbToGo = $derived.by(() => {
+    if (!guide || routeProfile.length < 2) return null;
+    const ahead = routeProfile.filter(([d]) => d >= guide.progress).map(([, e]) => e);
+    return ahead.length > 1 ? lineClimb(ahead).gain : 0;
+  });
+  const finishAt = $derived.by(() => {
+    if (!guide || !session || !s || guide.arrived) return null;
+    const left = remainingMs({ distanceM: guide.remaining, climbM: climbToGo ?? 0 }, { distanceM: s.distance, climbM: s.gain, movingMs: s.movingMs }, session.type, recentRunSpeed(app.sessions));
+    return recorder.now + left;
+  });
+
+  // ---------- daylight ----------
+  const sun = $derived.by(() => {
+    if (!last) return null;
+    // Worked out again each minute, not each fix.
+    const minute = Math.floor(recorder.now / 60_000) * 60_000;
+    const dark = isDark(minute, last.latitude, last.longitude);
+    const sunset = nextSunset(minute, last.latitude, last.longitude);
+    const sunrise = dark ? sunTimes(minute + (new Date(minute).getHours() >= 12 ? 86_400_000 : 0), last.latitude, last.longitude).sunrise : null;
+    return { dark, sunset, sunrise };
+  });
+  /** Finishing after dark, at this pace: worth saying while there's still light. */
+  const afterDark = $derived(!!(sun && !sun.dark && sun.sunset && finishAt && finishAt > sun.sunset));
+  /** Whether a line is shown over the top of the map (the way to the start, the next turn, the light). */
+  const strip = $derived(!!guide && ((!guide.joined && !!guide.approach) || (!!guide.nextTurn && guide.nextTurn.turn.announce && guide.nextTurn.distance < 400) || afterDark));
 
   // This activity's pins.
   let waypoints = $state.raw<Waypoint[]>([]);
@@ -152,28 +205,38 @@
 
 <div class="live">
   <div class="live-map">
-    <MapView label="Map of the activity being recorded" ends="start" emptyNotice={!banner && !offRoute} {overlays} {pins} follow={following && last ? [last.longitude, last.latitude] : null} onuserpan={() => (following = false)}>
+    <MapView label="Map of the activity being recorded" ends="start" emptyNotice={!banner && !offRoute && !strip} {overlays} {pins} follow={following && last ? [last.longitude, last.latitude] : null} bearing={mapBearing} onuserpan={() => (followMode = 'off')}>
       <div class="map-controls">
-        <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} aria-label="Follow my position" title="Follow my position" onclick={() => (following = !following)}>
-          <Icon name="navigation" size={20} />
+        <button type="button" class="btn-icon map-control" class:is-on={following} aria-pressed={following} id="followMe" aria-label={followMode === 'heading' ? 'Following, turned the way you face' : 'Follow my position'} title={followMode === 'heading' ? 'Turned the way you face' : 'Follow my position'} onclick={cycleFollow}>
+          <Icon name={followMode === 'heading' ? 'compass' : 'navigation'} size={20} />
         </button>
       </div>
 
       {#if banner || offRoute}
         {@const b = offRoute ? { type: 'off-route' as const, distance: guide?.offBy ?? 0 } : banner!}
         <div class="notice live-alert" class:is-off-route={b.type === 'off-route'} role="alert" id="guideBanner">
-          <Icon name={b.type === 'off-route' ? 'triangleAlert' : b.type === 'turn' ? (b.turn.angle < 0 ? 'cornerUpLeft' : 'cornerUpRight') : b.type === 'arrived' ? 'flag' : 'check'} size={20} />
+          <Icon name={b.type === 'off-route' ? 'triangleAlert' : b.type === 'joined' ? 'route' : b.type === 'turn' ? (isLeft(b.turn) ? 'cornerUpLeft' : 'cornerUpRight') : b.type === 'arrived' ? 'flag' : 'check'} size={20} />
           <span class="notice-text">
             <span class="notice-title">
-              {#if b.type === 'off-route'}Off the route{:else if b.type === 'turn'}{turnWords(b.turn.direction)} in {shortDistance(b.distance, units)}{:else if b.type === 'arrived'}You’ve arrived{:else}Back on the route{/if}
+              {#if b.type === 'off-route'}Off the route{:else if b.type === 'joined'}On the route{:else if b.type === 'turn'}{turnWords(b.turn.direction)} in {shortDistance(b.distance, units)}{:else if b.type === 'arrived'}You’ve arrived{:else}Back on the route{/if}
             </span>
             {#if b.type === 'off-route'}<span class="notice-detail">{shortDistance(b.distance, units)} from the line. The map shows the way back.</span>{/if}
           </span>
         </div>
-      {:else if guide && guide.nextTurn && guide.nextTurn.distance < 400}
+      {:else if guide && !guide.joined && guide.approach}
+        <p class="map-status live-next t-body-small" id="approach">
+          <span class="approach-arrow" style:transform="rotate({guide.approach.bearing - (mapBearing ?? 0)}deg)"><Icon name="arrowUp" size={18} /></span>
+          {guide.approach.toStart ? 'Route start' : 'The route'} {shortDistance(guide.approach.distance, units)} {compassWord(guide.approach.bearing)}
+        </p>
+      {:else if guide && guide.nextTurn && guide.nextTurn.turn.announce && guide.nextTurn.distance < 400}
         <p class="map-status live-next t-body-small" id="nextTurn">
-          <Icon name={guide.nextTurn.turn.angle < 0 ? 'cornerUpLeft' : 'cornerUpRight'} size={18} />
+          <Icon name={isLeft(guide.nextTurn.turn) ? 'cornerUpLeft' : 'cornerUpRight'} size={18} />
           {turnWords(guide.nextTurn.turn.direction)} in {shortDistance(guide.nextTurn.distance, units)}
+        </p>
+      {:else if afterDark && sun?.sunset}
+        <p class="map-status live-next t-body-small" id="daylight">
+          <Icon name="sunset" size={18} />
+          Sunset {formatClock(sun.sunset)}; at this pace you’ll finish after dark
         </p>
       {/if}
     </MapView>
@@ -190,7 +253,11 @@
   </StatGrid>
 
   <div class="hairline-grid live-more" role="group" aria-label="More figures" tabindex="-1">
-    {#if guide}<StatTile size="secondary" label="To go" unit={distanceUnit(units)} value={distanceValue(guide.remaining, units)} />{/if}
+    {#if guide}
+      <StatTile size="secondary" label="To go" unit={distanceUnit(units)} value={distanceValue(guide.remaining, units)} />
+      {#if climbToGo !== null}<StatTile size="secondary" label="To climb" unit={elevationUnit(units)} value={`+${elevationValue(climbToGo, units)}`} />{/if}
+      <StatTile size="secondary" label="Finish" clock value={finishAt ? formatClock(finishAt) : '–'} />
+    {/if}
     {#if isRun}
       <StatTile size="secondary" label="Average" unit={paceUnit(units)} value={formatPace(s?.averageSpeed, units)} />
       <StatTile size="secondary" label="Climb" unit={elevationUnit(units)} value={hasHeights ? `+${elevationValue(s?.gain ?? 0, units)}` : '–'} />
@@ -201,11 +268,18 @@
     <StatTile size="secondary" label="Moving" value={formatDuration(s?.movingMs ?? 0)} />
     <StatTile size="secondary" label="Height" unit={elevationUnit(units)} value={formatClimb(s?.altitude, units)} />
     <StatTile size="secondary" label="Grade" value={formatGrade(s?.grade)} />
+    {#if sun && (sun.dark ? sun.sunrise : sun.sunset)}
+      <StatTile size="secondary" label={sun.dark ? 'Sunrise' : 'Sunset'} clock value={formatClock((sun.dark ? sun.sunrise : sun.sunset)!)} />
+    {/if}
   </div>
 
-  {#if recorder.profile.length > 1}
+  {#if routeProfile.length > 1 && guide}
     <div class="live-chart">
-      <ElevationChart profile={recorder.profile} {units} at={s?.distance ?? null} total={recorder.route?.distanceMeters ?? null} label="Elevation so far" compact />
+      <ElevationChart profile={routeProfile} {units} at={guide.joined ? guide.progress : null} done={guide.joined ? guide.progress : null} label="The route’s profile, and where you are on it" compact />
+    </div>
+  {:else if recorder.profile.length > 1}
+    <div class="live-chart">
+      <ElevationChart profile={recorder.profile} {units} at={s?.distance ?? null} label="Elevation so far" compact />
     </div>
   {/if}
 

@@ -8,7 +8,7 @@ import { dismissOverlay, setFeel, startFeel, startIconMotion } from 'dusk-dawn';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { trimBrowsedTiles } from './map/tilecache';
-import { sayGuideEvent } from './platform/alerts';
+import { sayGuideEvent, saySplit, spokenSplit } from './platform/alerts';
 import { selectTick, successTick, tick } from './platform/haptics';
 import { listenForFiles, listenForLinks } from './platform/incoming';
 import { isNative } from './platform/native';
@@ -53,7 +53,12 @@ async function start(): Promise<void> {
 
   // Off-route and turn alerts: the service says them on Android, the page in the browser.
   recorder.onGuideEvent((e) => {
-    if (!recorder.native) sayGuideEvent(e, { sound: app.settings.alertSound, haptics: app.settings.haptics });
+    const s = app.settings;
+    if (!recorder.native) sayGuideEvent(e, { sound: s.alertSound, voice: s.alertVoice, haptics: s.haptics, units: s.units, routeName: recorder.route?.name ?? '' });
+  });
+  recorder.onSplit((split, totalMs) => {
+    const s = app.settings;
+    if (!recorder.native && s.splitAnnouncements) saySplit(spokenSplit(split, totalMs, s.units, recorder.session?.type === 'run'), { sound: true });
   });
 
   void backup.ifDue();

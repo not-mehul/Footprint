@@ -142,4 +142,45 @@ object Geo {
         out.add(doubleArrayOf(last[0], last[1]))
         return out
     }
+
+    /** Douglas–Peucker: the indices of the vertices kept at a tolerance in metres, ends included. */
+    fun simplifyIndices(coords: List<DoubleArray>, toleranceM: Double): List<Int> {
+        if (coords.size <= 2) return coords.indices.toList()
+        val lat0 = coords[0][1]
+        val lon0 = coords[0][0]
+        val kx = cos(lat0 * RAD) * RAD * EARTH_RADIUS_M
+        val ky = RAD * EARTH_RADIUS_M
+        val xs = DoubleArray(coords.size) { (coords[it][0] - lon0) * kx }
+        val ys = DoubleArray(coords.size) { (coords[it][1] - lat0) * ky }
+        val keep = BooleanArray(coords.size)
+        keep[0] = true
+        keep[coords.size - 1] = true
+        val stack = ArrayDeque<IntArray>()
+        stack.addLast(intArrayOf(0, coords.size - 1))
+        while (stack.isNotEmpty()) {
+            val (s, e) = stack.removeLast()
+            val ax = xs[s]
+            val ay = ys[s]
+            val bx = xs[e]
+            val by = ys[e]
+            val dx = bx - ax
+            val dy = by - ay
+            val len = hypot(dx, dy)
+            var maxD = -1.0
+            var maxI = -1
+            for (i in s + 1 until e) {
+                val d = if (len > 0) kotlin.math.abs(dy * xs[i] - dx * ys[i] + bx * ay - by * ax) / len else hypot(xs[i] - ax, ys[i] - ay)
+                if (d > maxD) {
+                    maxD = d
+                    maxI = i
+                }
+            }
+            if (maxD > toleranceM && maxI > 0) {
+                keep[maxI] = true
+                stack.addLast(intArrayOf(s, maxI))
+                stack.addLast(intArrayOf(maxI, e))
+            }
+        }
+        return coords.indices.filter { keep[it] }
+    }
 }
