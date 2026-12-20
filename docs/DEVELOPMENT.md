@@ -1,12 +1,12 @@
 # Developing Footprint
 
-Footprint is built like the other Dusk & Dawn apps. The UI is a Svelte 5 page, a Capacitor 8 Android shell hosts it, and a Kotlin plugin does what a WebView can't. The draft plan ([BUILD_PLAN.md](BUILD_PLAN.md)) describes a Kotlin and Compose app. This one keeps the plan's features and data model, and puts them on the shared stack so it looks and behaves like its siblings.
+Footprint is built like the other Dusk & Dawn apps. The UI is a Svelte 5 page, a Capacitor 8 Android shell hosts it, and a Kotlin plugin does what a WebView can't. Sharing the stack keeps it looking and behaving like its siblings.
 
 ## Layout
 
 | Where | What |
 |---|---|
-| `src/domain/` | Pure logic with no DOM, tested in `tests/unit`. Covers the model (ActivitySession, TrackPoint, Waypoint, PlannedRoute), geometry, track smoothing, stats and splits, route following and turns (`navigation.ts`), GPX/KML/GeoJSON (`formats.ts`), units, settings, backup format, tile maths and the offline trail router (`router.ts`) |
+| `src/domain/` | Pure logic with no DOM, tested in `tests/unit`. Covers the model (Session, TrackPoint, Waypoint, PlannedRoute), geometry, track smoothing, stats and splits, route following and turns (`navigation.ts`), GPX/KML/GeoJSON (`formats.ts`), units, settings, backup format, tile maths and the offline trail router (`router.ts`) |
 | `src/db/` | IndexedDB through Dexie: sessions, points, waypoints, routes, lists, photos (as blobs), settings, map packs; and the tile cache in a database of its own |
 | `src/online/` | The opt-in online services: Waymarked Trails, Photon and Open-Meteo, each sending only what its file header says |
 | `src/map/` | MapLibre: the style (OpenFreeMap vector tiles, terrain, contours, hillshade, satellite from EOX, POIs in `pois.ts`, the heatmap in `heat.ts`), the `fp://` protocol that serves tiles from the cache or a map file, downloads, PMTiles/MBTiles, and trail-finding for the planner (`trails.ts`) |
@@ -27,16 +27,16 @@ On the phone, `TrackingService` is a foreground service of type location. The pa
 
 Footprint runs only in the Android app (Android 10 and later). The page has no browser fallbacks: no recording from the Geolocation API, no web notifications, no downloads. For development (`npm run dev`) and the end-to-end tests (`vite build --mode e2e`), `native.ts` registers `standin.ts` as the plugin's web implementation. It plays the tracking service with the desktop browser's location, keeping points until the page acknowledges them, and answers the rest as a phone without a barometer, Health Connect or map files would. `import.meta.env.MODE` is replaced at build time, so a release build (`npm run build`, mode `production`) doesn't contain the stand-in; CI checks that it doesn't.
 
-## Where it reads the plan differently
+## Design choices
 
-- **Stack.** The plan describes Kotlin, Compose and Room. Footprint uses Svelte, Capacitor and IndexedDB, plus a Kotlin plugin for the service, as the six sibling apps do. The plan's data model is kept field for field.
 - **Location.** Footprint uses the platform's own LocationManager (the GPS, else the platform's fused provider) instead of Play services' FusedLocationProvider. It needs no Google services, which suits a privacy-first app.
 - **Stationary detection.** This uses GPS fixes staying within a few metres for 30 s, instead of the accelerometer or step detector. It needs no extra sensor permission, and it decides on the same fixes the track is made of.
 - **No pure black.** Battery Saver keeps to Dusk, the dark theme, whose surfaces are near-black. The design system has no pure black theme, and its contrast checks cover only Dusk and Dawn.
 - **Auto-pause.** The settings have no auto-pause. Moving time already leaves out the stops, and a recording that pauses itself loses the start of the next stretch.
 - **Snap-to-trail** runs on the phone with an A* search over trails in cached OpenMapTiles z14 tiles. BRouter is only used online, when the person switches on "Online trail-finding", and is sent only the two points of a leg.
 - **Map files.** `.mbtiles` opens only in the Android app (it needs SQLite). Vector map files must use the OpenMapTiles schema, because that is what the style draws.
-- **Health Connect** gets the session, its route, its distance and its climb, as the plan asks. Footprint asks only for write permissions.
+- **Health Connect** gets the session, its route, its distance and its climb. Footprint asks only for write permissions.
+- **Difficulty** is the US National Park Service rating from Shenandoah (√(2 × climb in feet × miles)), so anyone can check it: easy, moderate or hard (`domain/trail.ts`).
 
 ## Tests
 
@@ -71,4 +71,4 @@ The screenshot tests run with reduced motion, so they show where every animation
 
 ## Icons
 
-`assets/icon-source.svg` is the master icon. `npm run icons` renders the Android launcher icons from it (whole tile, adaptive foreground, themed monochrome) and copies it to `public/favicon.svg`.
+`assets/icon-source.svg` is the master icon, built like its siblings' (style.md §14): the Dusk tile with its amber corners, and Footprint's mark, a loop trail walked in amber as far as the gold dot (you, now) and faint for the way still to go, around two steps. `npm run icons` renders the adaptive foreground and the themed monochrome icon from `#mark`, and copies the source to `public/favicon.svg`. Footprint needs Android 10, so every launcher takes the adaptive icon and there is no whole-tile PNG. The status-bar icon (`drawable/ic_stat_footprint.xml`) is the two steps alone, and the splash on Android 10 and 11 (`drawable/splash.xml`) shows the mark as Android 12's system splash does.

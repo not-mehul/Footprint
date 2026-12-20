@@ -12,7 +12,26 @@
 
 Footprint records where you went, keeps it on your phone and works with no signal. It has no account, no cloud and no tracking. Start a run or a hike with one tap. Follow the live figures with the screen on or off, and follow a route without looking at the phone. Afterwards you get a summary with a map, splits and the climb.
 
-The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers how it is built, and the few places it reads the plan differently.
+## Install
+
+Footprint is an Android app for Android 10 or later. It isn't on the Play Store: download the APK from the latest [GitHub release](https://github.com/not-mehul/Footprint/releases) and open it on the phone, allowing the install when Android asks. Later versions install over it and keep your data.
+
+It asks for three things, each when it first needs it:
+
+- **Location, while using the app,** to record and to show where you are. Recording carries on with the screen off through a foreground service, so it never asks for background location.
+- **Notifications,** for the recording's Pause and Finish controls, route alerts and trip reminders.
+- **Health Connect,** only if you choose to send an activity there. It asks to write, never to read.
+
+## Finding your way around
+
+| Tab | What's there |
+|---|---|
+| **Map** | The topo map, where you are, and Quick Start. Find a trail or a place, and change the map's layers |
+| **Activities** | Everything you've recorded, by month, with weekly totals and your record |
+| **Routes** | Routes you've planned, imported or saved from Waymarked Trails, with your lists. The planner starts here |
+| **Offline** | Map areas downloaded for no signal, map files, and how much the phone keeps |
+
+The gear at the top of every tab opens Settings: units, alerts, the map's look, Health Connect, backup and the easter eggs you've found.
 
 ## Features
 
@@ -124,14 +143,23 @@ Svelte 5 and TypeScript, built by Vite, in a Capacitor 8 app for Android, with a
 ```sh
 npm install
 npm run android:run  # build, sync and run on a phone or emulator
+npm run android      # build, sync and open Android Studio
+npm run android:apk  # build, sync and make a debug APK
 npm run dev          # the page alone in a desktop browser, with a stand-in for the phone (development only)
 npm run check        # tokens, lint, types and unit tests
 npm run test:e2e     # a test build in Chromium at phone size, with the stand-in, axe included
-npm run android      # build, sync and open Android Studio
+npm run test:visual  # screenshots of every screen in both themes
+npm run icons        # the launcher icons, from assets/icon-source.svg
 cd android && ./gradlew testDebugUnitTest lintDebug   # the Kotlin side
 ```
 
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the layout and the tests. [RELEASING.md](RELEASING.md) covers signed releases.
+The stand-in for the phone is only in development and test builds; a release build talks to the Android plugin alone.
+
+| Document | What it covers |
+|---|---|
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | The code's layout, how recording works, design choices, motion, the tests and the icon |
+| [android/README.md](android/README.md) | The Android project: the plugin, the service, building from Android Studio |
+| [RELEASING.md](RELEASING.md) | Signing and publishing a release |
 
 ## Credits
 
