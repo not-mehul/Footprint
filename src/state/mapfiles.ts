@@ -38,7 +38,7 @@ export async function addPack(): Promise<AddResult> {
 }
 
 /** An MBTiles file's metadata table, as the plugin read it. */
-export function describeMbtiles(meta: Record<string, string>): Pick<MapPack, 'kind' | 'encoding' | 'bounds' | 'minZoom' | 'maxZoom' | 'tileSize'> {
+function describeMbtiles(meta: Record<string, string>): Pick<MapPack, 'kind' | 'encoding' | 'bounds' | 'minZoom' | 'maxZoom' | 'tileSize'> {
   const format = (meta.format ?? '').toLowerCase();
   const words = Object.values(meta).join(' ').toLowerCase();
   let kind: MapPack['kind'];

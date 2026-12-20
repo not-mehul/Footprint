@@ -127,9 +127,6 @@ export class FootprintStandIn extends WebPlugin implements Omit<FootprintPlugin,
   }
 
   async keepScreenOn() {}
-  async hasBarometer() {
-    return { value: false };
-  }
 
   /** A download stands in for the system's save dialog. */
   async saveDocument(options: { name: string; mime: string; text: string }) {

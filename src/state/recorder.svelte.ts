@@ -21,7 +21,7 @@ import { app } from './app.svelte';
 
 const FLUSH_MS = 4000;
 
-export type RecorderPhase = 'idle' | 'starting' | 'recording' | 'paused';
+type RecorderPhase = 'idle' | 'starting' | 'recording' | 'paused';
 
 class Recorder {
   phase = $state<RecorderPhase>('idle');

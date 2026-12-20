@@ -10,7 +10,6 @@ import type { ExpressionSpecification, LayerSpecification, SourceSpecification, 
 import type { MapPack } from '../domain/model';
 import tokens from 'dusk-dawn/tokens.json';
 import { token } from '../platform/theme';
-import { contourThresholds } from './dem';
 import { poiImageExpression, POI_SUBCLASSES } from './pois';
 import { DEM_MAX_ZOOM, FONTS, PROTOCOL, SAT_ATTRIBUTION, SAT_MAX_ZOOM, VECTOR_MAX_ZOOM } from './tilecache';
 
@@ -520,5 +519,3 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
   if (opts.terrain3d) style.terrain = { source: 'dem', exaggeration: 1.2 };
   return style;
 }
-
-export { contourThresholds };

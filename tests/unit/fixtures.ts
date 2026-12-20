@@ -40,7 +40,7 @@ export function lRoute(a = 500, b = 500, start: [number, number] = [51.5, -0.12]
 }
 
 /** A seeded random number generator, so noisy fixtures are the same every run. */
-export function seeded(seed: number): () => number {
+function seeded(seed: number): () => number {
   let s = seed;
   return () => {
     s = (s * 16807) % 2147483647;

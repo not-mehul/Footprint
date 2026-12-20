@@ -210,9 +210,6 @@ class FootprintPlugin : Plugin(), Tracking.Listener {
     }
 
     @PluginMethod
-    fun hasBarometer(call: PluginCall) = call.resolve(JSObject().put("value", Tracking.hasBarometer(context)))
-
-    @PluginMethod
     fun keepScreenOn(call: PluginCall) {
         val on = call.getBoolean("on", false) == true
         activity?.runOnUiThread {
@@ -236,7 +233,7 @@ class FootprintPlugin : Plugin(), Tracking.Listener {
         notifyListeners("points", JSObject().put("sessionId", sessionId).put("points", arr))
     }
 
-    override fun onState(state: TrackingState, barometer: Boolean, reason: String?) {
+    override fun onState(state: TrackingState, reason: String?) {
         val o = status(state)
         if (reason != null) o.put("reason", reason)
         notifyListeners("trackingState", o)

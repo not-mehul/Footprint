@@ -12,12 +12,12 @@
 import { bearing, cumulativeDistances, distance, pointAlong, projectOnLine, resample, reverseLine, simplifyIndices, turnAngle } from './geo';
 import type { Coord } from './model';
 
-/** Default off-route distance (the plan's 40 m). */
-export const OFF_ROUTE_DEFAULT_M = 40;
+/** Default off-route distance. */
+const OFF_ROUTE_DEFAULT_M = 40;
 /** A bend sharper than this is a turn worth calling. */
-export const TURN_MIN_ANGLE = 45;
+const TURN_MIN_ANGLE = 45;
 /** How far ahead of a turn it is called. */
-export const TURN_ALERT_M = 30;
+const TURN_ALERT_M = 30;
 /** GPS wander smaller than this is taken out of a line before its bends are looked for. */
 const TURN_SIMPLIFY_M = 12;
 /** A bend is judged on the bearing this far before it against this far after it. */

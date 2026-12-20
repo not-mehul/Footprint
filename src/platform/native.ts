@@ -54,7 +54,7 @@ export interface TrackingStatus {
   barometer: boolean;
 }
 
-export type HealthStatus = 'available' | 'needs-update' | 'unavailable';
+type HealthStatus = 'available' | 'needs-update' | 'unavailable';
 
 export interface FootprintPlugin {
   // Location permission: while in use, then (optionally) notifications for the service's card.
@@ -74,7 +74,6 @@ export interface FootprintPlugin {
   ackPoints(options: { sessionId: string; upTo: number }): Promise<void>;
 
   keepScreenOn(options: { on: boolean }): Promise<void>;
-  hasBarometer(): Promise<{ value: boolean }>;
 
   /** Saves text where the person chooses (Storage Access Framework). */
   saveDocument(options: { name: string; mime: string; text: string }): Promise<{ saved: boolean }>;
@@ -103,7 +102,7 @@ export interface FootprintPlugin {
 }
 
 /** What Health Connect is sent for one activity. */
-export interface HealthActivity {
+interface HealthActivity {
   id: string;
   title: string;
   type: ActivityType;

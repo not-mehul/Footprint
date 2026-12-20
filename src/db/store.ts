@@ -123,7 +123,6 @@ export const routeWaypoints = (routeId: string) => db().waypoints.where('routeId
 export async function standaloneWaypoints(): Promise<Waypoint[]> {
   return (await db().waypoints.orderBy('createdAt').toArray()).filter((w) => !w.sessionId && !w.routeId);
 }
-export const allWaypoints = () => db().waypoints.toArray();
 export async function putWaypoint(w: Waypoint): Promise<void> {
   await db().waypoints.put($plain({ ...w, updatedAt: Date.now() }));
 }
@@ -139,7 +138,6 @@ export async function deleteWaypoint(id: string): Promise<void> {
 
 export const sessionPhotos = (sessionId: string) => db().photos.where('sessionId').equals(sessionId).sortBy('takenAt');
 export const waypointPhotos = (waypointId: string) => db().photos.where('waypointId').equals(waypointId).sortBy('takenAt');
-export const getPhoto = (id: string) => db().photos.get(id);
 export async function putPhoto(p: Photo): Promise<void> {
   // Blobs go in as they are; the rest is plain data already.
   await db().photos.put({ ...p, updatedAt: Date.now() });

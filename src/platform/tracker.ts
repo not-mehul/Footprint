@@ -24,7 +24,7 @@ export interface PointSource {
   onState(fn: (status: TrackingStatus) => void): () => void;
 }
 
-export const unpackNative = (sessionId: string, p: NativePoint): TrackPoint => ({
+const unpackNative = (sessionId: string, p: NativePoint): TrackPoint => ({
   sessionId,
   timestamp: p[0],
   latitude: p[1],

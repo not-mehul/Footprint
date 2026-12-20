@@ -8,8 +8,6 @@
 import type { Coord } from './model';
 
 /** How a route is known: international, national, regional or local. */
-export type TrailGroup = 'INT' | 'NAT' | 'REG' | 'LOC';
-
 export const GROUP_WORDS: Record<string, string> = {
   INT: 'International route',
   NAT: 'National route',

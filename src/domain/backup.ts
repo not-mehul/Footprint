@@ -9,7 +9,7 @@ import type { Photo, PlannedRoute, RouteList, Session, TrackPoint, Waypoint } fr
 import type { Settings } from './settings';
 
 export const BACKUP_FILE = 'footprint-backup.json';
-export const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 1;
 
 /** A point as [timestamp, lat, lon, altitude, accuracy, speed, segment]: a third the size of an object. */
 type PackedPoint = [number, number, number, number | null, number, number | null, number];
@@ -37,7 +37,7 @@ export class BackupError extends Error {}
 
 const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d;
 
-export function packPoint(p: TrackPoint): PackedPoint {
+function packPoint(p: TrackPoint): PackedPoint {
   return [p.timestamp, round(p.latitude, 7), round(p.longitude, 7), p.altitudeMeters === null ? null : round(p.altitudeMeters, 1), round(p.accuracyMeters, 1), p.speedMps === null ? null : round(p.speedMps, 2), p.segment];
 }
 

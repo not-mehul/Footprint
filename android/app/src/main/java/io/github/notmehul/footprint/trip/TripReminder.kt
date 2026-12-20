@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import io.github.notmehul.footprint.MainActivity
 import io.github.notmehul.footprint.R
 
@@ -26,7 +27,7 @@ object TripReminder {
     private const val PREFS = "trip"
 
     fun schedule(context: Context, at: Long, title: String, text: String): Boolean {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("title", title).putString("text", text).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("title", title).putString("text", text) }
         val am = context.getSystemService(AlarmManager::class.java) ?: return false
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire(context))
         return true

@@ -1,6 +1,6 @@
 // ============================================================
-// Map files side-loaded from the phone (style.md's "pick, don't type",
-// the plan's §5.3): PMTiles and MBTiles archives of vector, raster or
+// Map files side-loaded from the phone (style.md's "pick, don't type"):
+// PMTiles and MBTiles archives of vector, raster or
 // terrain tiles. The plugin keeps the file and reads bytes (PMTiles) or
 // tiles (MBTiles, SQLite) for the page.
 // ============================================================
@@ -22,7 +22,7 @@ class NativeSource implements Source {
   }
 }
 
-export function base64ToBuffer(b64: string): ArrayBuffer {
+function base64ToBuffer(b64: string): ArrayBuffer {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -73,8 +73,6 @@ export function setEnabledPacks(packs: readonly MapPack[]): void {
   enabled = packs.filter((p) => p.enabled);
   for (const id of readers.keys()) if (!enabled.some((p) => p.id === id)) readers.delete(id);
 }
-
-export const enabledPacks = () => enabled;
 
 const covers = (p: MapPack, z: number) => z >= p.minZoom && z <= p.maxZoom;
 

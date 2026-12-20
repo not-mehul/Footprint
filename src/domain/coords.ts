@@ -106,7 +106,7 @@ export function toUtm(lat: number, lon: number): Utm | null {
   return { zone, band, easting: Math.round(east), northing: Math.round(north) };
 }
 
-export function formatUtm(u: Utm): string {
+function formatUtm(u: Utm): string {
   return `${u.zone}${u.band} ${u.easting} ${u.northing}`;
 }
 

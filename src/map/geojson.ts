@@ -24,17 +24,6 @@ export const point = (lon: number, lat: number, props: Record<string, unknown> =
   features: [{ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: [lon, lat] } }],
 });
 
-export const box = (b: [number, number, number, number]): FC => ({
-  type: 'FeatureCollection',
-  features: [
-    {
-      type: 'Feature',
-      properties: {},
-      geometry: { type: 'Polygon', coordinates: [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] },
-    },
-  ],
-});
-
 /**
  * Start and finish points of the lines in a collection: "start" and
  * "finish", or one "loop" where they come within 40 m of each other.

@@ -41,17 +41,3 @@ export class PositionFilter {
     this.variance = -1;
   }
 }
-
-/** A centred moving average over `radius` neighbours each side, for drawing an elevation line. */
-export function movingAverage(values: readonly number[], radius = 2): number[] {
-  if (radius <= 0) return [...values];
-  return values.map((_, i) => {
-    let sum = 0;
-    let n = 0;
-    for (let j = Math.max(0, i - radius); j <= Math.min(values.length - 1, i + radius); j++) {
-      sum += values[j]!;
-      n++;
-    }
-    return sum / n;
-  });
-}
