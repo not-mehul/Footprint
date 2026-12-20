@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen before the system splash takes over (styles.xml): the
-     Dusk surface and the tile. -->
+<!-- Launch screen on Android 10 and 11, before the page draws: the Dusk
+     surface and the icon's mark, as the system splash shows it on 12+
+     (styles.xml). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/footprint_surface" />
     <item
-        android:width="112dp"
-        android:height="112dp"
-        android:drawable="@mipmap/ic_launcher"
+        android:width="160dp"
+        android:height="160dp"
+        android:drawable="@mipmap/ic_launcher_foreground"
         android:gravity="center" />
 </layer-list>
