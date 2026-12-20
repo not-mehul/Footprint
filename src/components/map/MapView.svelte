@@ -13,7 +13,8 @@
   import { contourUrl, loadMapLibre } from '../../map/maplibre';
   import { ARROW, buildStyle, CONE, OVERLAYS, type Overlay } from '../../map/style';
   import { addPoiImage, POI_IMAGE, repaintPoiImages } from '../../map/pois';
-  import { endsOf } from '../../map/geojson';
+  import { empty, endsOf, partialLines } from '../../map/geojson';
+  import { moving } from '../../state/motion.svelte';
   import { CATEGORY } from '../../lib/categories';
   import { online } from '../../map/tilecache';
   import { token } from '../../platform/theme';
@@ -77,10 +78,12 @@
     ends?: 'both' | 'start' | 'none';
     /** Says "No map saved here" where no map tiles drew (on by default for maps you can move). */
     emptyNotice?: boolean;
+    /** Draw the track (or route) in from its start when it first appears: a summary opening. */
+    drawIn?: boolean;
     children?: Snippet;
   }
 
-  let { label, overlays = {}, pins = [], photos = [], onphotoclick, fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, clickLayers = [], onfeatureclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', children }: Props = $props();
+  let { label, overlays = {}, pins = [], photos = [], onphotoclick, fit = null, follow = null, bearing = null, center = null, zoom = 12, still = false, onmapclick, clickLayers = [], onfeatureclick, onpinclick, onmove, onuserpan, onready, emptyNotice, ends = 'both', drawIn = false, children }: Props = $props();
 
   let container: HTMLDivElement;
   let map = $state.raw<MlMap | null>(null);
@@ -182,8 +185,50 @@
     m.addImage(CONE, g.getImageData(0, 0, size, size), { sdf: true, pixelRatio: 2 });
   }
 
+  /** Marks a new marker to arrive with a little motion; the class goes once it has. */
+  function drop(el: HTMLElement, cls: string, i: number) {
+    if (!moving()) return;
+    el.classList.add(cls);
+    el.style.setProperty('--drop-i', String(Math.min(i, 12)));
+    el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+  }
+
+  // The line drawing itself in, once: the frame being drawn, and which overlay it's drawing.
+  let drawFrame = 0;
+  let drawing: 'track' | 'route' | null = null;
+  let drawnOnce = false;
+
+  function drawLine(m: MlMap, id: 'track' | 'route') {
+    drawing = id;
+    const start = performance.now();
+    const ms = 1200;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms);
+      // Quick off the mark, easing into the finish.
+      const part = partialLines(overlays[id] ?? empty(), 1 - (1 - k) ** 3);
+      (m.getSource(id) as GeoJSONSource | undefined)?.setData(part);
+      // The finish rides the tip of the line until it gets there.
+      if (!overlays.ends) (m.getSource('ends') as GeoJSONSource | undefined)?.setData(endsOf(part, ends));
+      if (k < 1) drawFrame = requestAnimationFrame(step);
+      else {
+        drawFrame = 0;
+        drawing = null;
+        applyOverlays(m);
+      }
+    };
+    drawFrame = requestAnimationFrame(step);
+  }
+
   function applyOverlays(m: MlMap) {
+    if (drawIn && !drawnOnce && moving()) {
+      const id = overlays.track?.features.length ? 'track' : overlays.route?.features.length ? 'route' : null;
+      if (id) {
+        drawnOnce = true;
+        drawLine(m, id);
+      }
+    }
     for (const id of OVERLAYS) {
+      if (drawing && (id === drawing || id === 'ends')) continue;
       const data = id === 'ends' && !overlays.ends ? endsOf(overlays.track ?? overlays.route, ends) : overlays[id];
       const source = m.getSource(id) as GeoJSONSource | undefined;
       if (source) source.setData(data ?? { type: 'FeatureCollection', features: [] });
@@ -277,6 +322,7 @@
         void unmount(icon);
         marker.remove();
       }
+      cancelAnimationFrame(drawFrame);
       m?.remove();
       map = null;
     };
@@ -326,6 +372,7 @@
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'map-photo';
+        drop(el, 'is-popping', 0);
         el.setAttribute('aria-label', 'Photo');
         el.style.backgroundImage = `url("${ph.url}")`;
         el.addEventListener('click', (e) => {
@@ -352,6 +399,8 @@
         held.marker.remove();
         pinMarkers.delete(id);
       }
+      // Pins drop in: those already there one after another, a new one on its own.
+      let dropping = 0;
       for (const pin of wanted) {
         const held = pinMarkers.get(pin.id);
         if (held && held.key === `${pin.category}|${pin.name}`) {
@@ -366,6 +415,7 @@
         const el = document.createElement('button');
         el.type = 'button';
         el.className = `map-pin is-${pin.category}`;
+        drop(el, 'is-dropping', dropping++);
         el.setAttribute('aria-label', `${CATEGORY[pin.category].label}: ${pin.name}`);
         el.addEventListener('click', (e) => {
           e.stopPropagation();

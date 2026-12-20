@@ -58,6 +58,17 @@ cd android && ./gradlew testDebugUnitTest lintDebug assembleRelease
 
 The service, Health Connect, the file pickers and the trip reminder's alarm need a phone. They are not exercised by CI.
 
+## Motion
+
+Motion follows dusk-dawn's rules (style.md §11): springs from its tokens, each animation with a job, none on scroll, nothing anyone has to wait for, and nothing under reduced motion. Footprint's own pieces:
+
+- `src/state/motion.svelte.ts`: `arrival(key)` is true for a moment the first time a list is shown in a run of the app (it adds `.dd-stagger`, and `LineShape`'s `trace`); `flourish` plays a dusk-dawn flourish when an element appears or its key changes; `playOn(id, name)` plays one by element id.
+- `src/state/delight.ts`: confetti and the easter eggs. `celebrateFinish` cheers a first activity, a longest, a biggest climb or a new best 5 km or 10 km; `cheerOnce` cheers a moment (the end of a route) only once.
+- `MapView`'s `drawIn` draws the track or route from its start the first time it appears (`partialLines` in `map/geojson.ts`), and new pins and photos arrive with `.is-dropping` and `.is-popping`.
+- CSS keyframes sit beside what they move (`summary.css` for the profile and splits, `lists.css` for the record's bars, `live.css` for the km pop, `map.css` for pins), each inside `prefers-reduced-motion: no-preference`.
+
+The screenshot tests run with reduced motion, so they show where every animation ends.
+
 ## Icons
 
 `assets/icon-source.svg` is the master icon. `npm run icons` renders the Android launcher icons from it (whole tile, adaptive foreground, themed monochrome) and copies it to `public/favicon.svg`.

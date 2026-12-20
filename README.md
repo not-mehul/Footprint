@@ -82,6 +82,14 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 - **Tell someone you're going.** Before you set out, share the route, a map of it, when you're starting and when you'll be back, through any app on the phone. An optional reminder at that time asks whether you're back, with your position ready to send. No server is involved: the reminder is the phone's own.
 - **Backup to a folder** that Syncthing, Drive or Nextcloud keeps in sync, plus a dated copy to save anywhere. Restoring shows a preview first.
 
+### Little moments
+
+- **Things move when something happens.** A route traces itself on the map when you open it, the finish riding the tip of the line. Lists settle in, thumbnails draw their lines, charts draw from start to finish, and pins drop onto the map.
+- **On the trail,** each km or mile pops up out of the distance, an off-route alert gives a shake, and reaching the end of a route throws confetti.
+- **Worth marking:** your first activity, a longest or biggest climb, a new best 5 km or 10 km, your first map for no signal, and getting back from a trip you told someone about. The heart beats when you favourite a route.
+- **Easter eggs,** four of them, and a pair of footprints to play with if you leave the app alone.
+- With reduced motion turned on in Android's settings, none of this moves; the words that go with it still show.
+
 ## Private by design
 
 Footprint has no account, no analytics and no crash reporting, and it never sends your location anywhere. It goes online for only these things:

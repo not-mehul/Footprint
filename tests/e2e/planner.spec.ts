@@ -7,6 +7,9 @@ async function planner(page: Page) {
   await page.click('#addRoute');
   await page.click('#choosePlan');
   await page.click('#modeFree');
+  // Taps wait until the map has framed where you are (a tap before then lands on the whole world).
+  await expect(page.locator('.planner-map[data-framed]')).toBeAttached();
+  await page.waitForTimeout(300);
   const box = (await page.locator('.planner-map').boundingBox())!;
   return (fx: number, fy: number) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
 }

@@ -11,7 +11,10 @@ import type { Bounds } from '../domain/geo';
 import type { Coord, MapRegion } from '../domain/model';
 import { countTiles, ESTIMATED_TILE_BYTES, tilesAlongRoute, tilesInBounds, type TileId } from '../domain/tiles';
 import { DEM_MAX_ZOOM, FONTS, getResource, isKept, online, SAT_MAX_ZOOM, VECTOR_MAX_ZOOM } from '../map/tilecache';
+import { play } from 'dusk-dawn/expressive';
 import { app } from './app.svelte';
+import { cheer } from './delight';
+import { ui } from './ui.svelte';
 
 /** Zooms kept for an area: overview to street level. */
 export const AREA_MIN_ZOOM = 8;
@@ -120,6 +123,7 @@ class Downloads {
     if (abort.signal.aborted) this.patch(region.id, { done, failed, bytes, state: 'stopped' });
     else this.jobs = Object.fromEntries(Object.entries(this.jobs).filter(([id]) => id !== region.id));
     await app.refresh();
+    if (!abort.signal.aborted && failed === 0) landed(region.id, app.regions.length === 1);
   }
 
   stop(id: string): void {
@@ -154,4 +158,13 @@ export function newRegion(input: { id: string; name: string; bounds: Bounds; rou
     ...(sat ? { satellite: true } : {}),
     createdAt: Date.now(),
   };
+}
+
+/** A map area all downloaded: its row pops; the very first one gets a burst and says why. */
+function landed(id: string, first: boolean): void {
+  const row = document.querySelector(`.region-row[data-id="${CSS.escape(id)}"]`);
+  play(row, 'pop');
+  if (!first) return;
+  cheer(row);
+  ui.notify('Your first map for no signal. It works with the phone in airplane mode.', 'celebrate');
 }

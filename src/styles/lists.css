@@ -296,3 +296,17 @@
 .route-times .menu-row-value {
   padding-right: var(--space-2);
 }
+
+/* The bars grow up from the axis, left to right, when the chart appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .bars-fill {
+    transform-origin: center bottom;
+    animation: bars-grow var(--spring-spatial-slow-dur) var(--spring-spatial-slow) both;
+    animation-delay: calc(min(var(--i, 0), 12) * 35ms + 150ms);
+  }
+}
+@keyframes bars-grow {
+  from {
+    transform: scaleY(0);
+  }
+}

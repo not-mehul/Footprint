@@ -113,7 +113,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {trail.name}" overlays={{ route: line(coords), cursor }} fit={boundsOf(coords)} still />
+        <MapView drawIn label="Map of {trail.name}" overlays={{ route: line(coords), cursor }} fit={boundsOf(coords)} still />
       </div>
     </div>
     <div class="summary-body stack">

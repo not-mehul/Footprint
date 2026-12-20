@@ -256,6 +256,7 @@
   // Taps: a point opens its card, the line gets a point where it's tapped, the map gets a new point (or a pin).
   let justDragged = false;
   let drawnPoints = $state(0);
+  let framed = $state(false);
   function tapFeature(hit: MapHit) {
     if (justDragged) return;
     if (hit.layer === 'plan-points') {
@@ -287,8 +288,11 @@
   function setupDrag(m: MlMap) {
     // A second tap is a point, or opens one, not a zoom.
     m.doubleClickZoom.disable();
-    // How many points the map has drawn, for tests to wait on.
-    m.on('idle', () => (drawnPoints = legs.length));
+    // How many points the map has drawn, and whether it has framed the plan's area, for tests to wait on.
+    m.on('idle', () => {
+      drawnPoints = legs.length;
+      framed = !!(fit || remembered || routeId);
+    });
     const begin = (e: MapLayerMouseEvent | MapLayerTouchEvent) => {
       if ('points' in e && e.points.length !== 1) return;
       const f = e.features?.[0];
@@ -409,7 +413,7 @@
     <button type="button" role="radio" aria-checked={mode === 'free'} id="modeFree" onclick={() => (mode = 'free')}><Icon name="ruler" size={16} />Freehand</button>
   </div>
 
-  <div class="planner-map" data-points={drawnPoints}>
+  <div class="planner-map" data-points={drawnPoints} data-framed={framed ? '' : undefined}>
     <MapView
       label="Planning map. Tap to add a point, tap the line to add one on it, drag a point to move it."
       {overlays}

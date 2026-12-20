@@ -19,7 +19,7 @@
   </p>
   <ol class="bars-plot" aria-hidden="true" onpointerleave={() => (active = null)}>
     {#each bars as b, i (b.key)}
-      <li class="bars-col" class:is-active={active === i} onpointerenter={() => (active = i)}>
+      <li class="bars-col" class:is-active={active === i} style:--i={i} onpointerenter={() => (active = i)}>
         <span class="bars-track"><span class="bars-fill" class:is-empty={b.meters <= 0} style:height="{b.meters > 0 ? Math.max(3, (b.meters / top) * 100) : 0}%"></span></span>
         <span class="bars-key">{b.short}</span>
       </li>

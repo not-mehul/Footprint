@@ -2,7 +2,8 @@
   // Your record: a year's totals (or all time's), the months (or years)
   // they fell in, and records, for runs, hikes or both. Each record opens
   // the activity it came from.
-  import { fitSegments } from 'dusk-dawn';
+  import { countUp, fitSegments } from 'dusk-dawn';
+  import { arrival } from '../state/motion.svelte';
   import type { Session } from '../domain/model';
   import { byMonth, byYear, records, totals, type TypeFilter } from '../domain/record';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatDay, formatDuration, formatDurationWords } from '../domain/units';
@@ -44,6 +45,8 @@
   const showRunBests = $derived(type !== 'hike');
 
   const open = (s: Session) => ui.open({ kind: 'activity', id: s.id });
+  // The records settle in, the first time they're shown.
+  const arrive = arrival('records');
 </script>
 
 <ScreenHeader title="Your record" onback={() => ui.close()} />
@@ -62,7 +65,9 @@
   </div>
 
   <StatGrid columns={2} label="Totals">
-    <StatTile size="hero" wide label={year === null ? 'All time' : year === thisYear ? 'This year' : `${year}`} unit={distanceUnit(units)} value={distanceValue(sum.distance, units)} id="recordDistance" />
+    <StatTile size="hero" wide label={year === null ? 'All time' : year === thisYear ? 'This year' : `${year}`} unit={distanceUnit(units)}>
+      <span id="recordDistance" use:countUp={{ value: sum.distance, format: (m) => distanceValue(m, units) }}>{distanceValue(sum.distance, units)}</span>
+    </StatTile>
     <StatTile label={sum.count === 1 ? what.replace(/s$/, '') : what} value={`${sum.count}`} id="recordCount" />
     <StatTile label="Moving" value={formatDurationWords(sum.movingMs)} />
     <StatTile label="Climb" unit={elevationUnit(units)} value={elevationValue(sum.climb, units)} wide />
@@ -75,7 +80,7 @@
     </div>
 
     <h2 class="t-section-label section-label">Records</h2>
-    <ul class="panel menu-list records" id="records">
+    <ul class="panel menu-list records" class:dd-stagger={arrive.on} id="records">
       {#if best.longest}
         <li>
           <button type="button" class="menu-row" onclick={() => open(best.longest!)}>

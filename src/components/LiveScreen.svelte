@@ -31,6 +31,8 @@
   import { battery } from '../state/battery.svelte';
   import { batteryWords } from '../domain/battery';
   import StatTile from './ui/StatTile.svelte';
+  import { cheerOnce } from '../state/delight';
+  import { flourish, moving, playOn } from '../state/motion.svelte';
 
   const units = $derived(app.settings.units);
   const s = $derived(recorder.stats);
@@ -142,6 +144,32 @@
     return () => clearTimeout(t);
   });
   const offRoute = $derived(!!guide?.offRoute);
+  // The end of the route reached: confetti from the banner that says so, once.
+  $effect(() => {
+    const a = recorder.alert;
+    if (a?.type === 'arrived') untrack(() => cheerOnce(a, document.getElementById('guideBanner')));
+  });
+
+  // Each km (or mile) passed: the distance pops and the number floats up out of it.
+  const unitMeters = $derived(units === 'imperial' ? 1609.344 : 1000);
+  const passed = $derived(Math.floor((s?.distance ?? 0) / unitMeters));
+  let lastPassed: number | null = null;
+  let milestone = $state.raw<{ n: number; at: number } | null>(null);
+  $effect(() => {
+    const n = passed;
+    untrack(() => {
+      if (lastPassed !== null && n > lastPassed && recorder.phase === 'recording' && moving()) {
+        milestone = { n, at: Date.now() };
+        playOn('liveDistance', 'pop');
+      }
+      lastPassed = n;
+    });
+  });
+  $effect(() => {
+    if (!milestone) return;
+    const t = setTimeout(() => (milestone = null), 1800);
+    return () => clearTimeout(t);
+  });
 
   $effect(() => {
     if (app.settings.keepScreenOn) return keepAwake();
@@ -228,7 +256,7 @@
 
       {#if banner || offRoute}
         {@const b = offRoute ? { type: 'off-route' as const, distance: guide?.offBy ?? 0 } : banner!}
-        <div class="notice live-alert" class:is-off-route={b.type === 'off-route'} role="alert" id="guideBanner">
+        <div class="notice live-alert" class:is-off-route={b.type === 'off-route'} role="alert" id="guideBanner" use:flourish={{ name: b.type === 'off-route' ? 'wiggle' : b.type === 'arrived' ? 'tada' : 'pop', key: offRoute ? 'off-route' : banner }}>
           <Icon name={b.type === 'off-route' ? 'triangleAlert' : b.type === 'joined' ? 'route' : b.type === 'turn' ? (isLeft(b.turn) ? 'cornerUpLeft' : 'cornerUpRight') : b.type === 'arrived' ? 'flag' : 'check'} size={20} />
           <span class="notice-text">
             <span class="notice-title">
@@ -261,6 +289,7 @@
     </MapView>
   </div>
 
+  <div class="live-figures">
   <StatGrid columns={3} label="Now" class="live-primary">
     <StatTile id="liveDistance" label="Distance" unit={distanceUnit(units)} value={distanceValue(s?.distance ?? 0, units)} />
     <StatTile id="liveTime" clock label="Time" value={formatDuration(recorder.elapsedMs)} />
@@ -270,6 +299,12 @@
       <StatTile label="Climb" unit={elevationUnit(units)} value={hasHeights ? `+${elevationValue(s?.gain ?? 0, units)}` : '–'} />
     {/if}
   </StatGrid>
+    {#if milestone}
+      {#key milestone.at}
+        <span class="km-pop t-data" aria-hidden="true">{milestone.n} {distanceUnit(units)}</span>
+      {/key}
+    {/if}
+  </div>
 
   <div class="hairline-grid live-more" role="group" aria-label="More figures" tabindex="-1">
     {#if guide}

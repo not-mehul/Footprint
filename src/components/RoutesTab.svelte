@@ -1,6 +1,7 @@
 <script lang="ts">
   // Routes to follow: planned here, imported from GPX, KML or GeoJSON, or
   // kept from an activity. The FAB offers planning one or importing a file.
+  import { arrival } from '../state/motion.svelte';
   import { matchesQuery, searchKeys } from 'dusk-dawn';
   import { lineShape } from '../domain/geo';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatDay } from '../domain/units';
@@ -61,6 +62,8 @@
     }
     await readImport({ name: file.name, text: await file.text() });
   }
+  // The list settles in, and each line traces itself, the first time it's shown.
+  const arrive = arrival('routes');
 </script>
 
 <div id="view-routes" role="tabpanel" aria-labelledby="tab-routes">
@@ -99,11 +102,11 @@
         <div class="empty-match" id="listEmpty"><p class="empty-text">{filter === WANT_LIST ? 'Nothing you want to go on yet. Add a route from its page, under Lists.' : filter === FAVOURITE_LIST ? 'No favourites yet. Mark a route with the heart on its page.' : 'Nothing in this list yet. Add routes from their page, under Lists.'}</p></div>
       {/if}
     {/if}
-    <ul class="row-list">
+    <ul class="row-list" class:dd-stagger={arrive.on}>
       {#each shown as r (r.id)}
         <li>
           <button type="button" class="list-row route-row dd-pressable" data-id={r.id} onclick={() => ui.open({ kind: 'route', id: r.id })}>
-            <LineShape coords={shapes.get(r.id) ?? []} kind="route" />
+            <LineShape coords={shapes.get(r.id) ?? []} kind="route" trace={arrive.on} />
             <span class="row-text">
               <span class="row-title">{r.name}</span>
               <span class="row-meta row-date t-data-small">{formatDay(r.createdAt)}</span>

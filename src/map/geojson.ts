@@ -53,3 +53,35 @@ export function endsOf(fc: FC | undefined, which: 'both' | 'start' | 'none'): FC
   if (Math.hypot(dLat, dLon) < 40) return { type: 'FeatureCollection', features: [pt(first, 'loop')] };
   return { type: 'FeatureCollection', features: [pt(last, 'finish'), pt(first, 'start')] };
 }
+
+/**
+ * The lines of a collection drawn as far as `t` (0 to 1) of their whole
+ * length, measured flat in degrees at the first point's latitude (true
+ * enough to pace an animation), the last piece cut where it stops.
+ */
+export function partialLines(fc: FC, t: number): FC {
+  const parts = fc.features.flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []));
+  if (t >= 1 || !parts.length) return fc;
+  const k = Math.cos(((parts[0]![0]?.[1] ?? 0) * Math.PI) / 180);
+  const seg = (a: number[], b: number[]) => Math.hypot((b[0]! - a[0]!) * k, b[1]! - a[1]!);
+  const total = parts.reduce((sum, p) => sum + p.slice(1).reduce((s, c, i) => s + seg(p[i]!, c), 0), 0);
+  let left = Math.max(0, t) * total;
+  const out: number[][][] = [];
+  for (const p of parts) {
+    if (left <= 0) break;
+    const kept: number[][] = [p[0]!];
+    for (let i = 1; i < p.length; i++) {
+      const d = seg(p[i - 1]!, p[i]!);
+      if (d >= left) {
+        const f = d > 0 ? left / d : 0;
+        kept.push([p[i - 1]![0]! + (p[i]![0]! - p[i - 1]![0]!) * f, p[i - 1]![1]! + (p[i]![1]! - p[i - 1]![1]!) * f]);
+        left = 0;
+        break;
+      }
+      kept.push(p[i]!);
+      left -= d;
+    }
+    if (kept.length >= 2) out.push(kept);
+  }
+  return lines(out.map((p) => p.map((c) => [c[0]!, c[1]!] as [number, number])));
+}

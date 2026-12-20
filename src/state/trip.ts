@@ -10,6 +10,7 @@ import type { TripPlan } from '../domain/settings';
 import { formatClock } from '../domain/units';
 import { Footprint } from '../platform/native';
 import { app } from './app.svelte';
+import { cheer } from './delight';
 import { ui } from './ui.svelte';
 
 function reminderWords(trip: TripPlan) {
@@ -28,6 +29,8 @@ export async function startTrip(trip: TripPlan): Promise<void> {
 
 export async function endTrip(): Promise<void> {
   const had = app.settings.trip;
+  // Back safe: a small burst from the button that said so.
+  if (had) cheer(document.getElementById('tripBack'), { count: 36, spread: 0.7 });
   ui.tripDue = false;
   await Footprint.cancelReminder().catch(() => undefined);
   await app.set({ trip: null });

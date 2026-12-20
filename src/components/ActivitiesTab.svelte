@@ -1,6 +1,7 @@
 <script lang="ts">
   // Every run and hike kept, newest first: this week's totals, a filter
   // (All · Runs · Hikes) and a search; each row opens its summary.
+  import { arrival } from '../state/motion.svelte';
   import { fitSegments, matchesQuery, searchKeys } from 'dusk-dawn';
   import type { Session } from '../domain/model';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClock, formatDay, formatDurationWords, weekStart } from '../domain/units';
@@ -11,6 +12,7 @@
   import StartFab from './StartFab.svelte';
   import Icon from './ui/Icon.svelte';
   import LineShape from './ui/LineShape.svelte';
+  import WalkingSteps from './ui/WalkingSteps.svelte';
   import StatGrid from './ui/StatGrid.svelte';
   import StatTile from './ui/StatTile.svelte';
 
@@ -59,12 +61,14 @@
     }
     return out;
   });
+  // The list settles in, and each line traces itself, the first time it's shown.
+  const arrive = arrival('activities');
 </script>
 
 <div id="view-activities" role="tabpanel" aria-labelledby="tab-activities">
   {#if app.sessions.length === 0}
     <div class="empty-state" id="activitiesEmpty">
-      <Icon name="footprints" />
+      <WalkingSteps />
       <p class="empty-title">No activities yet</p>
       <p class="empty-text">Runs and hikes you record show up here, with their map, climb and splits.</p>
       <button type="button" class="btn btn-secondary" onclick={() => (ui.startChoices = true)}>Record the first</button>
@@ -101,13 +105,13 @@
       </div>
     {/if}
 
-    {#each groups as g (g.key)}
+    {#each groups as g, gi (g.key)}
       <h2 class="list-head is-sticky"><Icon name="calendar" size={14} />{g.label}<span class="list-count">{g.items.length}</span></h2>
-      <ul class="row-list">
+      <ul class="row-list" class:dd-stagger={arrive.on && gi === 0}>
         {#each g.items as s (s.id)}
           <li>
             <button type="button" class="list-row activity-row dd-pressable" data-id={s.id} onclick={() => ui.open({ kind: 'activity', id: s.id })}>
-              <LineShape coords={s.shape ?? []} />
+              <LineShape coords={s.shape ?? []} trace={arrive.on} />
               <span class="row-text">
                 <span class="row-title">{s.name}</span>
                 <span class="row-meta row-date t-data-small">{formatDay(s.startTime)} · {formatClock(s.startTime)}</span>

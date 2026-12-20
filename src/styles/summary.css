@@ -495,3 +495,38 @@
   gap: var(--space-3);
   margin: var(--space-4) 0;
 }
+
+/* Charts draw themselves when their screen opens (style.md §11: show where
+   something went): a profile from start to finish, its labels after it, and
+   the split bars one after another, each on its own row's --i. */
+@media (prefers-reduced-motion: no-preference) {
+  .elevation-chart:not(.is-compact) svg {
+    animation: chart-draw 1100ms var(--ease-standard) both;
+  }
+  .elevation-chart:not(.is-compact) .chart-label {
+    animation: chart-labels 400ms var(--ease-standard) 700ms both;
+  }
+  .split-fill {
+    transform-origin: left center;
+    animation: split-grow var(--spring-spatial-default-dur) var(--spring-spatial-default) both;
+    animation-delay: calc(min(var(--i, 0), 20) * 40ms + 200ms);
+  }
+}
+@keyframes chart-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes chart-labels {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes split-grow {
+  from {
+    transform: scaleX(0);
+  }
+}

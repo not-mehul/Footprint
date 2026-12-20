@@ -190,7 +190,7 @@
     {:else if trailState === 'ready' && trails.length === 0}
       <p class="t-hint">No waymarked trails mapped in view. Try zooming out, or plan your own.</p>
     {:else if trails.length}
-      <ul class="menu-list panel" id="trailList">
+      <ul class="menu-list panel dd-stagger" id="trailList">
         {#each trails as t (t.id)}
           <li>
             <button type="button" class="menu-row" onclick={() => openTrail(t.id)}>

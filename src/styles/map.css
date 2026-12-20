@@ -294,3 +294,45 @@ button.map-blank > .icon:last-child {
   grid-column: 2;
   grid-row: 1 / span 2;
 }
+
+/* Pins drop in and land with a little squash; photos pop. Individual
+   transform properties, so MapLibre's own transform on the marker stays. */
+@media (prefers-reduced-motion: no-preference) {
+  .map-pin.is-dropping {
+    transform-origin: center bottom;
+    animation: pin-drop 620ms var(--ease-standard) both;
+    animation-delay: calc(var(--drop-i, 0) * 70ms + 250ms);
+  }
+  .map-photo.is-popping {
+    animation: photo-pop var(--spring-spatial-fast-dur) var(--spring-spatial-fast) both;
+    animation-delay: 300ms;
+  }
+}
+@keyframes pin-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -36px;
+  }
+  55% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1 1;
+  }
+  70% {
+    scale: 1.15 0.85;
+  }
+  85% {
+    translate: 0 -4px;
+    scale: 0.95 1.05;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+@keyframes photo-pop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}

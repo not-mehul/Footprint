@@ -8,9 +8,11 @@
     /** Route lines are sage, activities amber, as on the map. */
     kind?: 'route' | 'track';
     size?: number;
+    /** Trace the line in, start to finish (the first time a list is shown). */
+    trace?: boolean;
   }
 
-  let { coords, kind = 'track', size = 48 }: Props = $props();
+  let { coords, kind = 'track', size = 48, trace = false }: Props = $props();
 
   const PAD = 6;
   const drawn = $derived.by(() => {
@@ -28,10 +30,10 @@
   });
 </script>
 
-<span class="line-shape is-{kind}" style:width="{size}px" style:height="{size}px" aria-hidden="true">
+<span class="line-shape is-{kind}" class:is-tracing={trace} style:width="{size}px" style:height="{size}px" aria-hidden="true">
   {#if drawn}
     <svg viewBox="0 0 {size} {size}" width={size} height={size}>
-      <path d={drawn.d} />
+      <path d={drawn.d} pathLength="1" />
       <circle cx={drawn.start[0]} cy={drawn.start[1]} r="2.6" />
     </svg>
   {/if}
@@ -63,5 +65,32 @@
   }
   .is-route circle {
     fill: var(--map-route);
+  }
+  /* Traced in from the start dot, after its row has risen (.dd-stagger sets --dd-i on the row). */
+  @media (prefers-reduced-motion: no-preference) {
+    .is-tracing path {
+      stroke-dasharray: 1 1;
+      animation: trace 900ms var(--ease-standard) both;
+      animation-delay: calc(min(var(--dd-i, 0), 12) * 35ms + 120ms);
+    }
+    .is-tracing circle {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: start-dot var(--spring-spatial-fast-dur) var(--spring-spatial-fast) both;
+      animation-delay: calc(min(var(--dd-i, 0), 12) * 35ms);
+    }
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes start-dot {
+    from {
+      transform: scale(0);
+    }
   }
 </style>

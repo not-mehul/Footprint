@@ -185,7 +185,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {session.name}" overlays={{ track: lines(track), cursor }} {pins} {fit} still onpinclick={openPin} photos={photoMarks} onphotoclick={(pid) => (photoOpen = pid)} />
+        <MapView drawIn label="Map of {session.name}" overlays={{ track: lines(track), cursor }} {pins} {fit} still onpinclick={openPin} photos={photoMarks} onphotoclick={(pid) => (photoOpen = pid)} />
       </div>
     </div>
 
@@ -225,9 +225,9 @@
               </tr>
             </thead>
             <tbody>
-              {#each computed.splits as sp (sp.index)}
+              {#each computed.splits as sp, i (sp.index)}
                 {@const isFastest = showFastest && sp.complete && sp.ms / sp.meters === fastest}
-                <tr class:is-fastest={isFastest}>
+                <tr class:is-fastest={isFastest} style:--i={i}>
                   <th scope="row" class="split-n">
                     {#if isFastest}<span class="fastest-dot" aria-hidden="true"></span>{/if}{sp.complete ? sp.index : distanceValue(sp.meters, units)}{#if isFastest}<span class="visually-hidden"> (fastest)</span>{/if}
                   </th>

@@ -22,6 +22,7 @@
   import { followedRoute } from '../domain/record';
   import { linkToRoute, makeList, toggleList } from '../state/record';
   import { fillShapes } from '../state/shapes';
+  import { playOn } from '../state/motion.svelte';
   import { routeToGpx, fileName } from '../domain/formats';
   import { defaultBackBy, hhmm, timeToday, tripMessage } from '../domain/trip';
   import { shareWithFiles } from '../platform/output';
@@ -105,6 +106,7 @@
   let newList = $state('');
   async function flip(list: string, words: string) {
     const now = await toggleList(id, list);
+    if (now && list === FAVOURITE_LIST) playOn('favouriteRoute', 'heartbeat');
     ui.notify(now ? `Added to ${words}.` : `Taken out of ${words}.`, 'success');
   }
 
@@ -242,7 +244,7 @@
   <main class="summary">
     <div class="summary-side">
       <div class="summary-map">
-        <MapView label="Map of {route.name}" overlays={{ route: line(route.coordinates), cursor }} {pins} {fit} still onpinclick={openPin} onready={(m) => (mapRef = m)} />
+        <MapView drawIn label="Map of {route.name}" overlays={{ route: line(route.coordinates), cursor }} {pins} {fit} still onpinclick={openPin} onready={(m) => (mapRef = m)} />
       </div>
     </div>
 

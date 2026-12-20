@@ -41,7 +41,7 @@
 </script>
 
 <div class="photo-strip">
-  <ul class="photo-grid">
+  <ul class="photo-grid dd-stagger">
     {#each photos as p (p.id)}
       <li>
         <button type="button" class="photo-thumb" aria-label="Photo, {formatClock(p.takenAt)}" onclick={() => onopen?.(p.id)}>

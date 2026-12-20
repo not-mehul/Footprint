@@ -50,6 +50,8 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.click('#addRoute');
     await page.click('#choosePlan');
     await page.click('#modeFree');
+    await expect(page.locator('.planner-map[data-framed]')).toBeAttached();
+    await page.waitForTimeout(300);
     const box = (await page.locator('.planner-map').boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
     await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
