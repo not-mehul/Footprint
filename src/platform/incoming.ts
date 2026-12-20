@@ -7,12 +7,10 @@
 // ============================================================
 
 import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
 import { parseLink } from './links';
 import { Footprint } from './native';
 
 export async function listenForLinks(open: (action: string, params: Record<string, string>) => void): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
   const handle = (url: string | undefined) => {
     const link = url ? parseLink(url, 'footprint') : null;
     if (link) open(link.action, link.params);
@@ -22,6 +20,5 @@ export async function listenForLinks(open: (action: string, params: Record<strin
 }
 
 export async function listenForFiles(open: (file: { name: string; text: string }) => void): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
   await Footprint.addListener('openFile', (e) => open(e));
 }

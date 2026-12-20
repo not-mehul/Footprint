@@ -10,7 +10,7 @@ Footprint is built like the other Dusk & Dawn apps. The UI is a Svelte 5 page, a
 | `src/db/` | IndexedDB through Dexie: sessions, points, waypoints, routes, lists, photos (as blobs), settings, map packs; and the tile cache in a database of its own |
 | `src/online/` | The opt-in online services: Waymarked Trails, Photon and Open-Meteo, each sending only what its file header says |
 | `src/map/` | MapLibre: the style (OpenFreeMap vector tiles, terrain, contours, hillshade, satellite from EOX, POIs in `pois.ts`, the heatmap in `heat.ts`), the `fp://` protocol that serves tiles from the cache or a map file, downloads, PMTiles/MBTiles, and trail-finding for the planner (`trails.ts`) |
-| `src/platform/` | What differs between the browser and the phone: where points come from (`tracker.ts`), the native plugin's interface (`native.ts`), alerts, files, links, the screen |
+| `src/platform/` | The phone: where points come from (`tracker.ts`), the native plugin's interface (`native.ts`) and its stand-in for development and tests (`standin.ts`), files, links, haptics, the screen |
 | `src/state/` | Runes state: the recorder, the UI, downloads, backup, and the actions the screens call |
 | `src/components/` | The four sections (Map, Activities, Routes, Offline) and the full screens (live, summary, route, planner, area, settings) |
 | `android/` | The Capacitor shell. `FootprintPlugin.kt` is the plugin; `tracking/` is the foreground service; `nav/Guide.kt` ports `navigation.ts`; `health/` writes to Health Connect; `maps/` reads map files; `trip/` is the trip plan's reminder, an AlarmManager alarm that posts a notification |
@@ -23,9 +23,9 @@ On the phone, `TrackingService` is a foreground service of type location. The pa
 - **Saved state.** The recording's state is saved in SharedPreferences on every change (`Tracking`). If Android stops the service and restarts it, recording carries on where it left off. If Android can't restart it, the page finds the activity paused and offers to carry on.
 - **Fix rate.** GPS fixes come every second, or every 5 s in Battery Saver. After 30 s within about 12 m of one spot they slow to 15 s, or 30 s in Battery Saver (`Cadence`).
 - **Heights.** Where the phone has a barometer, height comes from air pressure, levelled by a slowly forgetting average of GPS's disagreement (`Altitude`). On Android 14+ GPS height is converted to height above sea level first.
-- **Route alerts.** The service runs the same route guide as the page (`Guide.kt` against `navigation.ts`), so alerts come with the screen off. It vibrates and beeps in the patterns of `src/platform/alerts.ts`, and posts a heads-up notification. The page stays quiet on the phone so nothing is said twice.
+- **Route alerts.** The service runs the same route guide as the page (`Guide.kt` against `navigation.ts`), so alerts come with the screen off. It vibrates, beeps and speaks (`Say.kt`, `Voice.kt`), and posts a heads-up notification. The page only shows the alert on the live screen, so nothing is said twice.
 
-In the browser, `tracker.ts` records from the Geolocation API for as long as the page is open. This is enough for development and the end-to-end tests.
+Footprint runs only in the Android app (Android 10 and later). The page has no browser fallbacks: no recording from the Geolocation API, no web notifications, no downloads. For development (`npm run dev`) and the end-to-end tests (`vite build --mode e2e`), `native.ts` registers `standin.ts` as the plugin's web implementation. It plays the tracking service with the desktop browser's location, keeping points until the page acknowledges them, and answers the rest as a phone without a barometer, Health Connect or map files would. `import.meta.env.MODE` is replaced at build time, so a release build (`npm run build`, mode `production`) doesn't contain the stand-in; CI checks that it doesn't.
 
 ## Where it reads the plan differently
 
@@ -42,13 +42,13 @@ In the browser, `tracker.ts` records from the Geolocation API for as long as the
 
 ```sh
 npm run check       # dusk-dawn contrast, eslint + no literal colours + no restyled dusk-dawn classes, svelte-check, vitest
-npm run test:e2e    # vite build, then Playwright (Pixel 7) with axe in both themes
+npm run test:e2e    # vite build --mode e2e, then Playwright (Pixel 7) with axe in both themes
 npm run test:visual # screenshots of every screen and overlay in Dusk and Dawn, plus a tablet width
 cd android && ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
 - `tests/unit` covers geometry, smoothing, stats and splits, navigation, formats, units, the router, and the IndexedDB store (with fake-indexeddb).
-- `tests/e2e` drives the production build with a simulated GPS. It records a run, imports the fixture GPX as a route and as an activity, deletes with undo, plans a freehand route, changes settings, and sizes an offline area. It also runs axe on every section in both themes. Map tiles are refused, as if there were no signal. `trail.spec.ts` checks that the live controls fit without scrolling, the one-tap pin and its Edit, the first run with and without location, the "no map saved here" notice, and placing a pin on the map.
+- `tests/e2e` drives the test build with a simulated GPS, through the stand-in's tracking service, so it runs the same recording code as the phone. It records a run, imports the fixture GPX as a route and as an activity, deletes with undo, plans a freehand route, changes settings, and sizes an offline area. It also runs axe on every section in both themes. Map tiles are refused, as if there were no signal. `trail.spec.ts` checks that the live controls fit without scrolling, the one-tap pin and its Edit, the first run with and without location, the "no map saved here" notice, and placing a pin on the map.
 - `record.spec.ts` and `safety.spec.ts` cover lists and a route's times, editing an activity (type, trim, split, join), photos on an activity with undo, and a trip plan through to the overdue warning (the share sheet is stubbed).
 - `tests/visual` compares screenshots at a strict tolerance. Dates, clocks and toasts are masked or hidden. After a deliberate change, run `npm run test:visual:update` and look at every changed picture before committing.
 - `android/app/src/test` runs on the JVM:

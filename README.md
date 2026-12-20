@@ -63,7 +63,7 @@ The draft product plan is [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). [docs/DEVELO
 ### Maps that work offline
 
 - **Map areas downloaded for offline use.** Frame an area, or take a route's corridor, and download it with its trails, contours and hillshade. A download can pause and resume.
-- **Map files**: `.pmtiles` on any platform, `.mbtiles` in the Android app.
+- **Map files**: `.pmtiles` and `.mbtiles`, picked from the phone's storage.
 - **Auto-cache** keeps what you browse for a while, so the map you just looked at is still there on the trail.
 
 ### Afterwards
@@ -115,9 +115,10 @@ Svelte 5 and TypeScript, built by Vite, in a Capacitor 8 app for Android, with a
 
 ```sh
 npm install
-npm run dev          # the web build: records from the browser's location while the page is open
+npm run android:run  # build, sync and run on a phone or emulator
+npm run dev          # the page alone in a desktop browser, with a stand-in for the phone (development only)
 npm run check        # tokens, lint, types and unit tests
-npm run test:e2e     # the production build in Chromium at phone size, axe included
+npm run test:e2e     # a test build in Chromium at phone size, with the stand-in, axe included
 npm run android      # build, sync and open Android Studio
 cd android && ./gradlew testDebugUnitTest lintDebug   # the Kotlin side
 ```

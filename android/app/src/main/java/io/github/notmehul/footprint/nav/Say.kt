@@ -13,9 +13,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Saying what the guide noticed with the screen off: the vibration patterns
- * and tones of src/platform/alerts.ts, so a walker learns one set. Long-long
- * for off the route, short-short for a turn, one long on arrival.
+ * Saying what the guide noticed, screen on or off: a vibration pattern and
+ * a tone for each kind of alert, so a walker learns one set. Long-long for
+ * off the route, short-short for a turn, one long on arrival.
  */
 object Say {
     fun pattern(e: GuideEvent): LongArray = when (e) {

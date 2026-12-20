@@ -59,15 +59,8 @@ export interface TileRow {
   regions: string[];
 }
 
-/** The blob of a map file side-loaded in the browser (on Android the plugin keeps the file). */
-export interface PackBlobRow {
-  id: string;
-  blob: Blob;
-}
-
 export type TileDb = Dexie & {
   tiles: EntityTable<TileRow, 'key'>;
-  packBlobs: EntityTable<PackBlobRow, 'id'>;
 };
 
 export function openTileDatabase(name = 'footprint-tiles'): TileDb {
@@ -76,6 +69,8 @@ export function openTileDatabase(name = 'footprint-tiles'): TileDb {
     tiles: 'key, fetchedAt, *regions',
     packBlobs: 'id',
   });
+  // Map files were once kept here; the plugin keeps them now.
+  db.version(2).stores({ packBlobs: null });
   return db;
 }
 

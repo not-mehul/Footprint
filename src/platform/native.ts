@@ -3,11 +3,12 @@
 // the page cannot do from a WebView. Recording keeps running in a
 // foreground service with the screen off and the page asleep, keeping
 // its points in its own store until the page drains them; off-route and
-// turn alerts are raised there too. In the browser build none of this
-// exists, and src/platform/tracker.ts records from the Geolocation API.
+// turn alerts are raised there too. Footprint runs only in the Android
+// app; development and test builds swap in a stand-in (standin.ts) so the
+// page can be driven in a desktop browser, and release builds leave it out.
 // ============================================================
 
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { ActivityType } from '../domain/model';
 import type { TurnDirection } from '../domain/navigation';
 import type { AlertVoice } from '../domain/settings';
@@ -114,6 +115,8 @@ export interface HealthActivity {
   route: [number, number, number, number | null][];
 }
 
-export const Footprint = registerPlugin<FootprintPlugin>('Footprint');
-
-export const isNative = () => Capacitor.isNativePlatform();
+export const Footprint = registerPlugin<FootprintPlugin>(
+  'Footprint',
+  // Replaced at build time: a release build ("production") has no stand-in at all.
+  import.meta.env.MODE === 'production' ? {} : { web: () => import('./standin').then((m) => new m.FootprintStandIn()) },
+);

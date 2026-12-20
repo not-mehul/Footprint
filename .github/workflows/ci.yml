@@ -1,8 +1,9 @@
 name: CI
 
 # One quick job on pull requests and on pushes to main: tokens, lint, types,
-# the unit suite, then a production build and the Playwright tests against it,
-# the same as the other apps. The heavier suites (the Android builds and the
+# the unit suite, then a test build (with the stand-in for the Android plugin)
+# and the Playwright tests against it, and a check that the release build
+# leaves the stand-in out. The heavier suites (the Android builds and the
 # emulator) live in full-checks.yml and run only when started by hand from the
 # Actions tab. Releases run their own checks in release.yml.
 on:
@@ -29,8 +30,12 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npx playwright install --with-deps chromium
-      # Builds the app, then runs the end-to-end tests against it.
+      # Builds the app with the plugin's stand-in, then runs the end-to-end tests against it.
       - run: npm run test:e2e
+      - name: The release build has no stand-in
+        run: |
+          npx vite build
+          ! grep -l "footprint.standin" dist/assets/*.js
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

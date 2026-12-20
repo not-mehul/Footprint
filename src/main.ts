@@ -8,18 +8,15 @@ import { dismissOverlay, setFeel, startFeel, startIconMotion } from 'dusk-dawn';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { trimBrowsedTiles } from './map/tilecache';
-import { sayGuideEvent, saySplit, spokenSplit } from './platform/alerts';
 import { selectTick, successTick, tick } from './platform/haptics';
 import { listenForFiles, listenForLinks } from './platform/incoming';
-import { resumeTrip } from './state/trip';
 import { Footprint } from './platform/native';
-import { Capacitor } from '@capacitor/core';
-import { isNative } from './platform/native';
 import { applyTheme } from './platform/theme';
 import { finishActivity, readImport } from './state/actions';
 import { app } from './state/app.svelte';
 import { backup } from './state/backup.svelte';
 import { recorder } from './state/recorder.svelte';
+import { resumeTrip } from './state/trip';
 import { ui } from './state/ui.svelte';
 import './styles/app.css';
 
@@ -54,20 +51,11 @@ async function start(): Promise<void> {
   });
   if (resumed) ui.open({ kind: 'live' });
 
-  // Off-route and turn alerts: the service says them on Android, the page in the browser.
-  recorder.onGuideEvent((e) => {
-    const s = app.settings;
-    if (!recorder.native) sayGuideEvent(e, { sound: s.alertSound, voice: s.alertVoice, haptics: s.haptics, units: s.units, routeName: recorder.route?.name ?? '' });
-  });
-  recorder.onSplit((split, totalMs) => {
-    const s = app.settings;
-    if (!recorder.native && s.splitAnnouncements) saySplit(spokenSplit(split, totalMs, s.units, recorder.session?.type === 'run'), { sound: true });
-  });
+  // Off-route and turn alerts, and the splits, are said by the tracking service.
 
-  // A trip told to someone: say it's past its time, or set its reminder again (browser); the phone's reminder opens here.
+  // A trip told to someone: say it once it's past its time; the phone's reminder opens here.
   resumeTrip();
-  if (Capacitor.isNativePlatform()) void Footprint.addListener('tripReminder', () => (ui.tripDue = true));
-  void CapacitorApp.addListener('resume', () => resumeTrip());
+  void Footprint.addListener('tripReminder', () => (ui.tripDue = true));
 
   void backup.ifDue();
   void trimBrowsedTiles().catch(() => undefined);
@@ -78,22 +66,16 @@ async function start(): Promise<void> {
   });
   void CapacitorApp.addListener('resume', () => {
     void recorder.catchUp();
-    // A trip told to someone: say it's past its time, or set its reminder again (browser); the phone's reminder opens here.
-  resumeTrip();
-  if (Capacitor.isNativePlatform()) void Footprint.addListener('tripReminder', () => (ui.tripDue = true));
-  void CapacitorApp.addListener('resume', () => resumeTrip());
-
-  void backup.ifDue();
+    resumeTrip();
+    void backup.ifDue();
   });
   // Whatever the service kept while the page slept.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void recorder.catchUp();
     else void recorder.flush();
   });
-  if (isNative()) {
-    void listenForLinks(onLink);
-    void listenForFiles((file) => void readImport(file));
-  }
+  void listenForLinks(onLink);
+  void listenForFiles((file) => void readImport(file));
 }
 
 void start();

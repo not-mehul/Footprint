@@ -169,8 +169,6 @@ export interface MapPack {
   bounds: [number, number, number, number] | null;
   minZoom: number;
   maxZoom: number;
-  /** Where the file lives: a blob in IndexedDB (web) or a path the plugin owns (Android). */
-  storage: 'blob' | 'native';
   enabled: boolean;
   createdAt: number;
 }

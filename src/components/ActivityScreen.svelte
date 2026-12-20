@@ -9,7 +9,6 @@
   import { computeStats } from '../domain/stats';
   import { distanceUnit, distanceValue, elevationUnit, elevationValue, formatClimb, formatClock, formatDay, formatDuration, formatPace, formatSpeed, paceUnit, speedUnit, splitPace, splitUnit } from '../domain/units';
   import { empty, lines, point } from '../map/geojson';
-  import { isNative } from '../platform/native';
   import { CATEGORY } from '../lib/categories';
   import { exportActivity, removeActivity, renameActivity, saveActivityAsRoute, sendToHealth, type ExportFormat } from '../state/actions';
   import { app } from '../state/app.svelte';
@@ -273,7 +272,7 @@
 
 {#if menuOpen && session}
   <Modal title={session.name} closeLabel="Close" onclose={() => (menuOpen = false)}>
-    <ExportActions busy={busy} onexport={(f, how) => void exportAs(f, how)} onhealth={isNative() ? () => void run(() => sendToHealth(id)) : null} />
+    <ExportActions busy={busy} onexport={(f, how) => void exportAs(f, how)} onhealth={() => void run(() => sendToHealth(id))} />
     <ul class="menu-list">
       <li>
         <button type="button" class="menu-row" onclick={() => void run(() => saveActivityAsRoute(id))}>

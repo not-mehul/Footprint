@@ -1,29 +1,16 @@
 // ============================================================
-// Getting a file out: on the phone, the share sheet (to Strava, Drive,
-// email) or a place the person picks with the system's file picker; in
-// the browser, a download.
+// Getting a file out: the share sheet (to Strava, Drive, email) or a
+// place the person picks with the system's file picker.
 // ============================================================
 
-import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Footprint } from './native';
 
-function download(name: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+const cancelled = (err: unknown) => (err as Error)?.name === 'AbortError' || /cancel/i.test(String((err as Error)?.message));
 
 /** Hands the file to the share sheet. True once sent; false if dismissed. */
-export async function shareFile(name: string, text: string, type: string): Promise<boolean> {
-  if (!Capacitor.isNativePlatform()) {
-    download(name, text, type);
-    return true;
-  }
+export async function shareFile(name: string, text: string): Promise<boolean> {
   const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
   try {
     await Share.share({ title: name, files: [uri] });
@@ -35,29 +22,19 @@ export async function shareFile(name: string, text: string, type: string): Promi
 
 /** Saves the file where the person picks. True once saved. */
 export async function saveFile(name: string, text: string, type: string): Promise<boolean> {
-  if (!Capacitor.isNativePlatform()) {
-    download(name, text, type);
-    return true;
-  }
   const { saved } = await Footprint.saveDocument({ name, mime: type, text });
   return saved;
 }
 
 export const MIME = { gpx: 'application/gpx+xml', geojson: 'application/geo+json', json: 'application/json' } as const;
 
-/** Hands text to the share sheet (or the browser's), else copies it. Says which it did. */
+/** Hands text to the share sheet, else copies it. Says which it did. */
 export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   try {
-    if (Capacitor.isNativePlatform()) {
-      await Share.share({ title, text });
-      return 'shared';
-    }
-    if (navigator.share) {
-      await navigator.share({ title, text });
-      return 'shared';
-    }
+    await Share.share({ title, text });
+    return 'shared';
   } catch (err) {
-    if ((err as Error)?.name === 'AbortError' || /cancel/i.test(String((err as Error)?.message))) return 'cancelled';
+    if (cancelled(err)) return 'cancelled';
   }
   return (await copyText(text)) ? 'copied' : 'failed';
 }
@@ -81,22 +58,20 @@ function base64Of(blob: Blob): Promise<string> {
   });
 }
 
-/** Text with files (a map image, a GPX) to the share sheet; the text alone where files can't go. */
+/** Text with files (a map image, a GPX) to the share sheet; the text alone if the files can't be written. */
 export async function shareWithFiles(title: string, text: string, files: readonly { name: string; blob: Blob }[]): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  let uris: string[];
   try {
-    if (Capacitor.isNativePlatform()) {
-      const uris: string[] = [];
-      for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: await base64Of(f.blob), directory: Directory.Cache })).uri);
-      await Share.share({ title, text, files: uris });
-      return 'shared';
-    }
-    const asFiles = files.map((f) => new File([f.blob], f.name, { type: f.blob.type }));
-    if (navigator.canShare?.({ files: asFiles })) {
-      await navigator.share({ title, text, files: asFiles });
-      return 'shared';
-    }
+    uris = [];
+    for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: await base64Of(f.blob), directory: Directory.Cache })).uri);
+  } catch {
+    return shareText(title, text);
+  }
+  try {
+    await Share.share({ title, text, files: uris });
+    return 'shared';
   } catch (err) {
-    if ((err as Error)?.name === 'AbortError' || /cancel/i.test(String((err as Error)?.message))) return 'cancelled';
+    if (cancelled(err)) return 'cancelled';
   }
   return shareText(title, text);
 }

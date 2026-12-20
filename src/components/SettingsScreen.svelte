@@ -4,7 +4,7 @@
   import { Stepper, Switch, reveal } from 'dusk-dawn';
   import { OFF_ROUTE_MAX_M, OFF_ROUTE_MIN_M, type AlertVoice, type BaseMap, type Settings, type ThemeSetting } from '../domain/settings';
   import type { Units } from '../domain/units';
-  import { Footprint, isNative } from '../platform/native';
+  import { Footprint } from '../platform/native';
   import { app } from '../state/app.svelte';
   import { eggsFound, eggsTotal } from '../state/delight';
   import { recorder } from '../state/recorder.svelte';
@@ -41,7 +41,7 @@
 
   let health = $state<{ status: string; granted: boolean } | null>(null);
   $effect(() => {
-    if (isNative()) void Footprint.healthStatus().then((h) => (health = h)).catch(() => undefined);
+    void Footprint.healthStatus().then((h) => (health = h)).catch(() => undefined);
   });
 
   async function healthAuto(on: boolean) {
@@ -154,21 +154,19 @@
     />
   </div>
 
-  {#if isNative()}
-    <h2 class="t-section-label section-label">Health Connect</h2>
-    <div class="panel settings-group">
-      {#if health && health.status !== 'available'}
-        <p class="t-hint settings-note">{health.status === 'needs-update' ? 'Health Connect needs an update before Footprint can write to it.' : 'Health Connect isn’t on this phone.'}</p>
-      {:else}
-        <Switch id="switchHealth" checked={settings.healthConnectAuto} label="Send each activity" hint="The session, its route, distance and climb, when you finish. Or send one from its More menu." onchange={(v) => void healthAuto(v)} />
-        <button type="button" class="settings-row" onclick={() => void Footprint.healthOpenSettings()}>
-          <span class="settings-row-icon"><Icon name="heartPulse" size={20} /></span>
-          <span class="settings-row-text"><span class="settings-row-title">Open Health Connect</span><span class="settings-row-hint">See or remove what Footprint wrote</span></span>
-          <Icon name="chevronRight" class="settings-row-chevron" />
-        </button>
-      {/if}
-    </div>
-  {/if}
+  <h2 class="t-section-label section-label">Health Connect</h2>
+  <div class="panel settings-group">
+    {#if health && health.status !== 'available'}
+      <p class="t-hint settings-note">{health.status === 'needs-update' ? 'Health Connect needs an update before Footprint can write to it.' : 'Health Connect isn’t on this phone.'}</p>
+    {:else}
+      <Switch id="switchHealth" checked={settings.healthConnectAuto} label="Send each activity" hint="The session, its route, distance and climb, when you finish. Or send one from its More menu." onchange={(v) => void healthAuto(v)} />
+      <button type="button" class="settings-row" onclick={() => void Footprint.healthOpenSettings()}>
+        <span class="settings-row-icon"><Icon name="heartPulse" size={20} /></span>
+        <span class="settings-row-text"><span class="settings-row-title">Open Health Connect</span><span class="settings-row-hint">See or remove what Footprint wrote</span></span>
+        <Icon name="chevronRight" class="settings-row-chevron" />
+      </button>
+    {/if}
+  </div>
 
   <BackupSection />
 

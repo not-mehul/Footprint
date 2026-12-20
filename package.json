@@ -16,14 +16,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "dusk-dawn check && npm run lint && npm run typecheck && npm test",
-    "test:e2e": "vite build && playwright test",
+    "test:e2e": "vite build --mode e2e && playwright test",
     "sync": "npm run build && cap sync android",
     "android": "npm run sync && cap open android",
     "android:run": "npm run sync && cap run android",
     "android:apk": "npm run sync && cd android && ./gradlew assembleDebug",
     "icons": "node scripts/build-icons.mjs",
-    "test:visual": "vite build && playwright test -c playwright.visual.config.ts",
-    "test:visual:update": "vite build && playwright test -c playwright.visual.config.ts --update-snapshots=all"
+    "test:visual": "vite build --mode e2e && playwright test -c playwright.visual.config.ts",
+    "test:visual:update": "vite build --mode e2e && playwright test -c playwright.visual.config.ts --update-snapshots=all"
   },
   "license": "MIT",
   "author": "Mehul Sen",

@@ -10,7 +10,7 @@ import { reversedRoute } from '../domain/plan';
 import { newId, type ActivityType, type Coord, type PlannedRoute, type Session, type TrackPoint, type Waypoint } from '../domain/model';
 import { computeStats, lineClimb, linesClimb } from '../domain/stats';
 import { splitUnit } from '../domain/units';
-import { Footprint, isNative } from '../platform/native';
+import { Footprint } from '../platform/native';
 import { tick } from 'dusk-dawn';
 import { MIME, saveFile, shareFile } from '../platform/output';
 import { app } from './app.svelte';
@@ -29,7 +29,7 @@ export async function quickStart(type: ActivityType = app.settings.lastActivityT
   try {
     const ok = await recorder.start(type, routeId);
     if (!ok) {
-      ui.notify('Footprint needs your location to record. Allow it in the phone’s settings.', 'error', isNative() ? { label: 'Settings', run: () => void Footprint.openAppSettings() } : undefined);
+      ui.notify('Footprint needs your location to record. Allow it in the phone’s settings.', 'error', { label: 'Settings', run: () => void Footprint.openAppSettings() });
       return;
     }
   } catch {
@@ -51,7 +51,7 @@ export async function finishActivity(): Promise<void> {
   if (ui.screen?.kind === 'live') ui.open({ kind: 'activity', id: session.id, fresh: true }, true);
   else ui.open({ kind: 'activity', id: session.id, fresh: true });
   void celebrateFinish(session);
-  if (app.settings.healthConnectAuto && isNative()) void sendToHealth(session.id, true);
+  if (app.settings.healthConnectAuto) void sendToHealth(session.id, true);
 }
 
 /** Deletes an activity at once, with Undo for six seconds (style.md §8.12). */
@@ -121,7 +121,7 @@ export async function exportRoute(id: string, format: ExportFormat, how: 'share'
 
 async function deliver(name: string, text: string, format: ExportFormat, how: 'share' | 'save') {
   try {
-    const done = how === 'share' ? await shareFile(name, text, MIME[format]) : await saveFile(name, text, MIME[format]);
+    const done = how === 'share' ? await shareFile(name, text) : await saveFile(name, text, MIME[format]);
     if (done && how === 'save') ui.notify(`Saved ${quote(name)}.`, 'success');
   } catch {
     ui.notify('Couldn’t write the file. Nothing was changed; try again.', 'error');
@@ -244,10 +244,6 @@ export async function keepImport(result: ImportResult, as: 'route' | 'activity',
 
 /** Writes an activity to Health Connect. Quiet when automatic and it can't. */
 export async function sendToHealth(id: string, automatic = false): Promise<boolean> {
-  if (!isNative()) {
-    if (!automatic) ui.notify('Health Connect is on Android phones only.', 'info');
-    return false;
-  }
   const session = await getSession(id);
   if (!session || session.endTime === null) return false;
   try {

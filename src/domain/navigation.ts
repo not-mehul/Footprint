@@ -4,7 +4,7 @@
 //
 // The same rules run in the Android tracking service
 // (android/…/nav/Guide.kt), so alerts still fire with the screen off;
-// this copy drives the page's banner and the browser build. Change one,
+// this copy drives the live screen's banner. Change one,
 // change both: tests/unit/navigation.test.ts and GuideTest.kt check the
 // same cases.
 // ============================================================

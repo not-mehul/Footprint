@@ -7,7 +7,6 @@
 // before this phone writes its own over it.
 // ============================================================
 
-import { Capacitor } from '@capacitor/core';
 import { makeBackup, restoreBackup } from '../db/backup';
 import { BACKUP_FILE, readBackup, type BackupDoc } from '../domain/backup';
 import { isBackupDue } from '../domain/settings';
@@ -29,10 +28,6 @@ class BackupState {
   busy = $state(false);
   failed = $state(false);
   private running: Promise<void> | null = null;
-
-  get native(): boolean {
-    return Capacitor.isNativePlatform();
-  }
 
   now(): Promise<void> {
     this.running ??= this.run().finally(() => (this.running = null));
@@ -106,7 +101,7 @@ class BackupState {
 
 export const backup = new BackupState();
 
-/** A dated copy, saved where the person picks (a download in the browser). */
+/** A dated copy, saved where the person picks. */
 export async function saveCopy(): Promise<string | null> {
   const at = moment();
   const name = `footprint-backup-${at.toISOString().slice(0, 10)}.json`;

@@ -36,7 +36,7 @@ export const FONTS = ['Noto Sans Regular', 'Noto Sans Italic', 'Noto Sans Bold']
 export interface CachePolicy {
   /** Keep what browsing fetched. */
   autoCache: boolean;
-  /** Never touch the network (tests, and the browser build under e2e). */
+  /** Never touch the network (the tests). */
   offline: boolean;
 }
 

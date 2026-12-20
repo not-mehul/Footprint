@@ -10,8 +10,8 @@ import kotlin.math.roundToInt
 /**
  * The guide's words, spoken with the screen off: Android's own text to
  * speech, which works offline with the voice the phone already has. It is
- * played as navigation guidance, so music ducks for it. The words are those
- * of src/platform/alerts.ts, so the page and the service say the same.
+ * played as navigation guidance, so music ducks for it. The turn words match
+ * turnWords in src/domain/navigation.ts, so the live screen shows what's said.
  */
 class Voice(context: Context) {
     private var ready = false

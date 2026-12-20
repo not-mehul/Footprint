@@ -67,12 +67,12 @@ test('photos are kept with an activity, shown, and removed', async ({ page, cont
 
 test('a trip plan is shared, stays until you are back, and warns once overdue', async ({ page, context }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { shared: { title?: string; text?: string; files: string[] }[] };
+    // The share sheet, as the Share plugin reaches it outside the phone (text only; the files go on Android).
+    const w = window as unknown as { shared: { title?: string; text?: string }[] };
     w.shared = [];
-    Object.defineProperty(navigator, 'canShare', { value: () => true });
     Object.defineProperty(navigator, 'share', {
       value: async (d: ShareData) => {
-        w.shared.push({ title: d.title, text: d.text, files: (d.files ?? []).map((f) => f.name) });
+        w.shared.push({ title: d.title, text: d.text });
       },
     });
   });
@@ -90,10 +90,10 @@ test('a trip plan is shared, stays until you are back, and warns once overdue', 
   await page.click('.screen-header-back');
 
   await expect(page.locator('#tripBanner')).toContainText('Out on');
-  const shared = await page.evaluate(() => (window as unknown as { shared: { text: string; files: string[] }[] }).shared);
+  const shared = await page.evaluate(() => (window as unknown as { shared: { title: string; text: string }[] }).shared);
   expect(shared).toHaveLength(1);
+  expect(shared[0]!.title).toBe('Trip: Cairn loop');
   expect(shared[0]!.text).toMatch(/back by/);
-  expect(shared[0]!.files.some((f) => f.endsWith('.gpx'))).toBe(true);
 
   // Past the time: on opening, it says so.
   await page.evaluate(

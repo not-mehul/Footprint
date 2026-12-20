@@ -1,14 +1,12 @@
 // ============================================================
-// Adding and removing side-loaded map files (PMTiles, MBTiles). In the
-// browser a PMTiles file is kept as a blob; on Android the plugin copies
-// the picked file into the app's storage and reads it from there.
+// Adding and removing side-loaded map files (PMTiles, MBTiles): the plugin
+// copies the picked file into the app's storage and reads it from there.
 // ============================================================
 
-import { tileDb } from '../db/database';
 import { deletePack, putPack } from '../db/store';
 import { newId, type MapPack } from '../domain/model';
-import { blobSource, describePmtiles, nativeSource, PackError } from '../map/packs';
-import { Footprint, isNative } from '../platform/native';
+import { describePmtiles, nativeSource, PackError } from '../map/packs';
+import { Footprint } from '../platform/native';
 import { app } from './app.svelte';
 
 export type AddResult = { ok: true; pack: MapPack } | { ok: false; message: string } | null;
@@ -20,26 +18,8 @@ function packFrom(input: Omit<MapPack, 'id' | 'enabled' | 'createdAt'> & { id?: 
   return { ...input, id: input.id ?? newId(), enabled: true, createdAt: Date.now() };
 }
 
-/** In the browser: a .pmtiles file picked with the file input. */
-export async function addPackFile(file: File): Promise<AddResult> {
-  if (!/\.pmtiles$/i.test(file.name)) {
-    return { ok: false, message: /\.mbtiles$/i.test(file.name) ? 'MBTiles files open in the Android app; in the browser, use a .pmtiles file.' : UNREADABLE };
-  }
-  const id = newId();
-  try {
-    const described = await describePmtiles(blobSource(file, id));
-    await tileDb().packBlobs.put({ id, blob: file });
-    const pack = packFrom({ ...described, id, name: file.name.replace(/\.pmtiles$/i, ''), format: 'pmtiles', bytes: file.size, storage: 'blob' });
-    await putPack(pack);
-    await app.refresh();
-    return { ok: true, pack };
-  } catch (err) {
-    return { ok: false, message: err instanceof PackError ? SCHEMA : UNREADABLE };
-  }
-}
-
-/** On Android: the system picker, then the plugin keeps a copy. Null when nothing was picked. */
-export async function addPackNative(): Promise<AddResult> {
+/** The system picker, then the plugin keeps a copy. Null when nothing was picked. */
+export async function addPack(): Promise<AddResult> {
   const picked = await Footprint.importMapPack();
   if (!picked.id || !picked.format) return null;
   const id = picked.id;
@@ -47,7 +27,7 @@ export async function addPackNative(): Promise<AddResult> {
     let described: Pick<MapPack, 'kind' | 'encoding' | 'bounds' | 'minZoom' | 'maxZoom' | 'tileSize'>;
     if (picked.format === 'pmtiles') described = await describePmtiles(nativeSource(id));
     else described = describeMbtiles(picked.meta ?? {});
-    const pack = packFrom({ ...described, id, name: picked.name ?? 'Map file', format: picked.format, bytes: picked.bytes ?? 0, storage: 'native' });
+    const pack = packFrom({ ...described, id, name: picked.name ?? 'Map file', format: picked.format, bytes: picked.bytes ?? 0, });
     await putPack(pack);
     await app.refresh();
     return { ok: true, pack };
@@ -85,7 +65,7 @@ export function describeMbtiles(meta: Record<string, string>): Pick<MapPack, 'ki
 
 export async function removePack(pack: MapPack): Promise<void> {
   await deletePack(pack.id);
-  if (pack.storage === 'native' && isNative()) await Footprint.deleteMapPack({ id: pack.id }).catch(() => undefined);
+  await Footprint.deleteMapPack({ id: pack.id }).catch(() => undefined);
   await app.refresh();
 }
 

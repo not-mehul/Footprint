@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests run the production web build in Chromium at phone size.
-// In the browser the app keeps its data in IndexedDB and records from a
-// simulated GPS (tests/e2e/helpers.ts), so the whole UI runs without a
-// device or a network: map tiles are answered empty.
+// End-to-end tests run the page in Chromium at phone size, built with
+// `--mode e2e` so a stand-in plays the Android plugin (src/platform/standin.ts).
+// Its tracking service records from a simulated GPS (tests/e2e/helpers.ts),
+// so the whole UI runs without a phone or a network: map tiles are refused.
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,

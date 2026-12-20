@@ -12,11 +12,11 @@
 import { addPoints, deleteSession, getRoute, getSession, openSession, putSession, putWaypoint, sessionPoints } from '../db/store';
 import { defaultSessionName, newId, type ActivityType, type PlannedRoute, type Session, type TrackPoint, type Waypoint } from '../domain/model';
 import { RouteGuide, type GuideCues, type GuideEvent, type GuideState, type Turn } from '../domain/navigation';
-import { StatsAccumulator, type LiveStats, type Split } from '../domain/stats';
+import { StatsAccumulator, type LiveStats } from '../domain/stats';
 import { distanceUnit, splitUnit } from '../domain/units';
 import { guideCues } from '../map/trails';
 import type { RouteForService, ServiceCue } from '../platform/native';
-import { continueWebRecording, ensureLocation, pointSource } from '../platform/tracker';
+import { ensureLocation, pointSource } from '../platform/tracker';
 import { app } from './app.svelte';
 
 const FLUSH_MS = 4000;
@@ -38,8 +38,6 @@ class Recorder {
   alert = $state.raw<GuideEvent | null>(null);
   /** Ticks every second while recording, for the clock. */
   now = $state(Date.now());
-  /** Whether the points come from the Android service (alerts are raised there too). */
-  native = $state(false);
 
   private acc: StatsAccumulator | null = null;
   private routeGuide: RouteGuide | null = null;
@@ -53,9 +51,6 @@ class Recorder {
   private activeSince = 0;
   private segment = 0;
   private unsubscribe: (() => void)[] = [];
-  private listeners = new Set<(e: GuideEvent) => void>();
-  private splitListeners = new Set<(split: Split, totalMs: number) => void>();
-  private splitsSaid = 0;
   /** Called when the service was stopped outside the page (its notification's Stop). */
   stoppedElsewhere: (() => void) | null = null;
 
@@ -66,17 +61,6 @@ class Recorder {
 
   get active(): boolean {
     return this.phase !== 'idle';
-  }
-
-  onGuideEvent(fn: (e: GuideEvent) => void): () => void {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  }
-
-  /** Each km (or mile) as it's completed, with the time recorded so far. */
-  onSplit(fn: (split: Split, totalMs: number) => void): () => void {
-    this.splitListeners.add(fn);
-    return () => this.splitListeners.delete(fn);
   }
 
   /** Starts recording. Resolves false if location was refused. */
@@ -116,7 +100,6 @@ class Recorder {
     this.activeSince = now;
     this.segment = 0;
     const source = pointSource();
-    this.native = source.native;
     this.listen();
     try {
       await source.start({
@@ -222,10 +205,9 @@ class Recorder {
     if (!session) return false;
     const source = pointSource();
     const status = await source.status();
-    // The web build can't keep recording without the page: treat it as paused.
-    const running = source.native ? !!status?.active && status.sessionId === session.id : false;
+    // The service may have been stopped with the app (the phone needed the memory): then it's paused.
+    const running = !!status?.active && status.sessionId === session.id;
     this.reset(session);
-    this.native = source.native;
     this.route = session.routeId ? ((await getRoute(session.routeId)) ?? null) : null;
     this.setGuide();
     const stored = await sessionPoints(session.id);
@@ -242,7 +224,6 @@ class Recorder {
       if (status!.barometer) this.markBarometric();
     } else {
       this.phase = 'paused';
-      if (!source.native) continueWebRecording(session.id, this.segment, true);
     }
     this.activeSince = this.last?.timestamp ?? Date.now();
     this.tick();
@@ -252,7 +233,7 @@ class Recorder {
   /** On waking: what the service recorded while the page slept. */
   async catchUp(): Promise<void> {
     const source = pointSource();
-    if (!this.session || !source.native) return;
+    if (!this.session) return;
     const after = Math.max(this.lastStored, this.last?.timestamp ?? 0, ...this.pending.map((p) => p.timestamp));
     const missed = await source.catchUp(this.session.id, after).catch(() => []);
     this.ingest(missed);
@@ -297,7 +278,6 @@ class Recorder {
     this.pending = [];
     this.lastStored = 0;
     this.alert = null;
-    this.splitsSaid = 0;
     this.stats = this.acc.snapshot();
   }
 
@@ -384,10 +364,6 @@ class Recorder {
     if (!this.acc || !this.session || p.sessionId !== this.session.id) return;
     if (this.last && p.timestamp <= this.last.timestamp) return;
     this.acc.add(p);
-    if (this.acc.splits.length > this.splitsSaid) {
-      if (keep) for (const split of this.acc.splits.slice(this.splitsSaid)) for (const fn of this.splitListeners) fn(split, this.acc.movingMs);
-      this.splitsSaid = this.acc.splits.length;
-    }
     const lines = this.track;
     const lastLine = lines[lines.length - 1];
     if (!lastLine || p.segment !== this.last?.segment) lines.push([[p.longitude, p.latitude]]);
@@ -399,7 +375,6 @@ class Recorder {
         const wanted = (e.type === 'off-route' || e.type === 'back-on-route') ? app.settings.offRouteAlerts : e.type === 'turn' ? app.settings.turnAlerts : true;
         if (!wanted) continue;
         this.alert = e;
-        for (const fn of this.listeners) fn(e);
       }
     } else if (this.routeGuide) {
       this.routeGuide.update(p);

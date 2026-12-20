@@ -113,7 +113,6 @@
 
 <h2 class="t-section-label section-label">Your data</h2>
 <div class="panel settings-group" id="backupSection">
-  {#if backup.native}
     <div class="settings-row">
       <span class="settings-row-icon"><Icon name="folder" size={20} /></span>
       <span class="settings-row-text">
@@ -138,7 +137,6 @@
       {#if backup.busy}<WavyProgress label="Backing up" />{/if}
       <p class="t-hint backup-status" class:is-warning={backup.failed} role="status">{status}</p>
     {/if}
-  {/if}
   <div class="settings-row">
     <span class="settings-row-icon"><Icon name="save" size={20} /></span>
     <span class="settings-row-text">

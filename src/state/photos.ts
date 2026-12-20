@@ -41,7 +41,7 @@ export async function addPhotos(files: readonly File[], to: { sessionId?: string
     if (!file.type.startsWith('image/') || file.size > 40 * 1024 * 1024) continue;
     try {
       const facts = readExif(await file.arrayBuffer());
-      // Turned the right way up by the browser, as the camera recorded it.
+      // Turned the right way up, as the camera recorded it.
       const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
       const big = await scaled(bitmap, BIG, 0.82);
       const small = await scaled(bitmap, SMALL, 0.75);

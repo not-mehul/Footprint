@@ -1,30 +1,15 @@
 // ============================================================
 // Map files side-loaded from the phone (style.md's "pick, don't type",
 // the plan's §5.3): PMTiles and MBTiles archives of vector, raster or
-// terrain tiles. In the browser a PMTiles file is kept as a blob in
-// IndexedDB and read in slices; on Android the plugin keeps the file
-// and reads bytes (PMTiles) or tiles (MBTiles, SQLite) for the page.
+// terrain tiles. The plugin keeps the file and reads bytes (PMTiles) or
+// tiles (MBTiles, SQLite) for the page.
 // ============================================================
 
 import { PMTiles, TileType, type Header, type RangeResponse, type Source } from 'pmtiles';
-import { tileDb } from '../db/database';
 import type { MapPack } from '../domain/model';
 import { Footprint } from '../platform/native';
 
 /** Reads byte ranges of a blob. */
-class BlobSource implements Source {
-  constructor(
-    private readonly blob: Blob,
-    private readonly key: string,
-  ) {}
-  getKey() {
-    return this.key;
-  }
-  async getBytes(offset: number, length: number): Promise<RangeResponse> {
-    return { data: await this.blob.slice(offset, offset + length).arrayBuffer() };
-  }
-}
-
 /** Reads byte ranges of a file the Android plugin keeps. */
 class NativeSource implements Source {
   constructor(private readonly id: string) {}
@@ -63,7 +48,6 @@ function openReader(pack: MapPack): Promise<Reader | null> {
   if (!r) {
     r = (async (): Promise<Reader | null> => {
       if (pack.format === 'mbtiles') {
-        if (pack.storage !== 'native') return null;
         return {
           async tile(z, x, y) {
             const { data } = await Footprint.mapPackTile({ id: pack.id, z, x, y });
@@ -71,14 +55,7 @@ function openReader(pack: MapPack): Promise<Reader | null> {
           },
         };
       }
-      let source: Source;
-      if (pack.storage === 'native') source = new NativeSource(pack.id);
-      else {
-        const row = await tileDb().packBlobs.get(pack.id);
-        if (!row) return null;
-        source = new BlobSource(row.blob, pack.id);
-      }
-      const archive = new PMTiles(source);
+      const archive = new PMTiles(new NativeSource(pack.id));
       return {
         async tile(z, x, y) {
           const res = await archive.getZxy(z, x, y);
@@ -154,5 +131,4 @@ export async function describePmtiles(source: Source): Promise<Pick<MapPack, 'ki
 
 export class PackError extends Error {}
 
-export const blobSource = (blob: Blob, key: string) => new BlobSource(blob, key);
 export const nativeSource = (id: string) => new NativeSource(id);

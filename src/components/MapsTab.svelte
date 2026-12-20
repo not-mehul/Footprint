@@ -7,10 +7,9 @@
   import type { MapPack, MapRegion } from '../domain/model';
   import { formatBytes, formatDay } from '../domain/units';
   import { cacheUsage, clearBrowsedTiles } from '../map/tilecache';
-  import { isNative } from '../platform/native';
   import { app } from '../state/app.svelte';
   import { downloads } from '../state/downloads.svelte';
-  import { addPackFile, addPackNative, removePack, setPackEnabled, type AddResult } from '../state/mapfiles';
+  import { addPack, removePack, setPackEnabled, type AddResult } from '../state/mapfiles';
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
   import Modal from './ui/Modal.svelte';
@@ -18,7 +17,6 @@
   let usage = $state.raw<{ pinned: number; browsed: number; count: number } | null>(null);
   let hidden = $state.raw<string[]>([]);
   let adding = $state(false);
-  let picker = $state<HTMLInputElement>();
 
   $effect(() => {
     void app.revision;
@@ -65,27 +63,11 @@
 
   async function addFile() {
     ui.mapChoices = false;
-    if (!isNative()) {
-      picker?.click();
-      return;
-    }
     adding = true;
     try {
-      report(await addPackNative());
+      report(await addPack());
     } catch {
       ui.notify('Couldn’t read that file. Nothing was added.', 'error');
-    } finally {
-      adding = false;
-    }
-  }
-
-  async function picked(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    adding = true;
-    try {
-      report(await addPackFile(file));
     } finally {
       adding = false;
     }
@@ -164,7 +146,6 @@
   <p class="t-hint maps-credit">Map data © OpenStreetMap contributors, tiles from OpenFreeMap; terrain from Mapzen’s Terrain Tiles on AWS.</p>
 </div>
 
-<input bind:this={picker} type="file" class="visually-hidden" accept=".pmtiles" aria-label="Map file to add" tabindex="-1" onchange={(e) => void picked(e.currentTarget)} />
 
 <button type="button" class="fab" id="addMap" aria-label="Add an offline map" title="Add an offline map" onclick={() => (ui.mapChoices = true)}>
   <Icon name="plus" size={22} />
@@ -181,7 +162,7 @@
       <button type="button" class="choice-card" id="chooseFile" onclick={addFile}>
         <Icon name="file" size={20} />
         <span class="choice-card-title">Add a map file</span>
-        <span class="choice-card-text">{isNative() ? 'A .pmtiles or .mbtiles file on the phone.' : 'A .pmtiles file.'}</span>
+        <span class="choice-card-text">A .pmtiles or .mbtiles file on the phone.</span>
       </button>
     </div>
   </Modal>

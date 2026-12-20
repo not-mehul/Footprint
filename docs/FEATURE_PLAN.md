@@ -110,7 +110,7 @@ Five phases, in the order I'd do them. Phase A fixes trust in what exists, and P
    - The live chart draws the route's full profile with your position and the part done.
    - New figures: climb to go and finish time.
    - A daylight line: "Sunset 17:42 · about 1 h 50 min of walking left", worked out on the phone with no network.
-5. **Speech:** Android's offline TextToSpeech and the browser's speechSynthesis say alerts in words ("Turn left in 30 metres", "Off the route, 45 metres"). Runners get optional per-km or per-mile splits. A setting chooses tones, speech or both.
+5. **Speech:** Android's offline TextToSpeech says alerts in words ("Turn left in 30 metres", "Off the route, 45 metres"). Runners get optional per-km or per-mile splits. A setting chooses tones, speech or both.
 6. **Heading:** a cone on the position dot from the compass, and a "map turns with me" option while following.
 
 ### Phase B: trail details and a richer map
@@ -205,7 +205,7 @@ Done. Notes from building it:
 - **Records** are worked out when an activity is kept or edited and stored on it: the fastest 5 km and 10 km anywhere in a run, by a sliding window over the moving parts, pauses excluded.
 - **Editing an activity** rebuilds its figures, shape and records from the points that are left, and marks it as not yet sent to Health Connect. Joining keeps the earlier one; a split names its halves "(1)" and "(2)". Each can be undone.
 - **Photos** are saved again as JPEG at most 1600 px across, with a 320 px thumbnail, so the camera's EXIF goes. Where a photo has GPS in its EXIF, that place is used; otherwise its time is matched to the track; a photo on a pin goes on the pin. Backups carry them as data.
-- **The trip plan** is shared as text, a PNG of the route's map and the GPX. The time to be back by defaults to the estimate plus an hour or a quarter of it, whichever is more, rounded up to the quarter hour. On Android the reminder is an alarm allowed to fire while the phone is idle (Android may delay it by a few minutes; it needs no exact-alarm permission) that posts a notification, so it comes with the app closed; in a browser it fires only while the page is open. Either way, opening Footprint after that time shows the warning with I'm back and your position ready to send.
+- **The trip plan** is shared as text, a PNG of the route's map and the GPX. The time to be back by defaults to the estimate plus an hour or a quarter of it, whichever is more, rounded up to the quarter hour. On Android the reminder is an alarm allowed to fire while the phone is idle (Android may delay it by a few minutes; it needs no exact-alarm permission) that posts a notification, so it comes with the app closed. Opening Footprint after that time shows the warning with I'm back and your position ready to send.
 - **The battery estimate** fits a straight line to readings taken each minute and needs ten minutes and a 2% drop before it says anything; it's hidden while charging.
 
 ## Out of scope

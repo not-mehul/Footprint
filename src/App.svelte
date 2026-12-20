@@ -87,7 +87,7 @@
     <p class="visually-hidden" role="status">Loading</p>
   {:else if app.status === 'failed'}
     <p class="notice is-error" role="alert" id="storageNotice">
-      Footprint can’t reach its storage on this device, so nothing can be kept. If the browser is in private mode, open Footprint in a normal window.
+      Footprint can’t reach its storage on this phone, so nothing can be kept. Check the phone has some free space, then open Footprint again.
     </p>
   {:else if screen}
     {#key screen}

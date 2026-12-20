@@ -210,7 +210,6 @@ export const listPacks = () => db().packs.orderBy('createdAt').reverse().toArray
 export const putPack = (p: MapPack) => db().packs.put($plain(p));
 export async function deletePack(id: string): Promise<void> {
   await db().packs.delete(id);
-  await tileDb().packBlobs.delete(id);
 }
 
 /** Links an activity to the route it went along. */
