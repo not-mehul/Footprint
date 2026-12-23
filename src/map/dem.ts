@@ -77,7 +77,7 @@ async function decodeTile(z: number, x: number, y: number): Promise<Decoded> {
 }
 
 /** Height in metres at a point, from the terrain tiles, or null where there are none. */
-export async function elevationAt(lon: number, lat: number, z = DEM_MAX_ZOOM): Promise<number | null> {
+async function elevationAt(lon: number, lat: number, z = DEM_MAX_ZOOM): Promise<number | null> {
   const n = 2 ** z;
   const fx = ((lon + 180) / 360) * n;
   const latR = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;

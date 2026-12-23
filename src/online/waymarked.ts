@@ -5,7 +5,7 @@ import type { Bounds } from '../domain/geo';
 import { parseTrailDetail, parseTrailList, toMercatorBox, type TrailDetail, type TrailSummary } from '../domain/waymarked';
 import { getJson } from './net';
 
-export const WAYMARKED = 'https://hiking.waymarkedtrails.org';
+const WAYMARKED = 'https://hiking.waymarkedtrails.org';
 const API = `${WAYMARKED}/api/v1`;
 
 export async function trailsIn(bounds: Bounds, signal?: AbortSignal): Promise<TrailSummary[]> {

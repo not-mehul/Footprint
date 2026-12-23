@@ -5,11 +5,9 @@
 // ============================================================
 
 export type ActivityType = 'run' | 'hike';
-export const ACTIVITY_TYPES: readonly ActivityType[] = ['run', 'hike'];
+type SessionStatus = 'recording' | 'paused' | 'done';
 
-export type SessionStatus = 'recording' | 'paused' | 'done';
-
-/** One run or hike: the plan's ActivitySession. */
+/** One run or hike. */
 export interface Session {
   id: string;
   name: string;
@@ -39,7 +37,7 @@ export interface Session {
   bests?: Partial<Record<'5000' | '10000', number>>;
 }
 
-/** One sample from the GPS (and barometer), the plan's TrackPoint. */
+/** One sample from the GPS (and barometer). */
 export interface TrackPoint {
   sessionId: string;
   /** Epoch ms; with sessionId, the key. */
@@ -72,7 +70,7 @@ export interface Waypoint {
   updatedAt: number;
 }
 
-export type RouteSource = 'gpx' | 'kml' | 'geojson' | 'planned' | 'activity' | 'trail';
+type RouteSource = 'gpx' | 'kml' | 'geojson' | 'planned' | 'activity' | 'trail';
 
 /** [longitude, latitude, elevation?], GeoJSON order. */
 export type Coord = [number, number] | [number, number, number];

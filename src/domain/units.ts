@@ -6,8 +6,8 @@
 
 export type Units = 'metric' | 'imperial';
 
-export const METERS_PER_MILE = 1609.344;
-export const FEET_PER_METER = 3.280839895;
+const METERS_PER_MILE = 1609.344;
+const FEET_PER_METER = 3.280839895;
 
 export const splitUnit = (units: Units) => (units === 'metric' ? 1000 : METERS_PER_MILE);
 export const distanceUnit = (units: Units) => (units === 'metric' ? 'km' : 'mi');
@@ -121,11 +121,6 @@ export function signedClimb(gain: number, loss: number, hasHeights: boolean, uni
   if (!hasHeights) return '–';
   return `+${elevationValue(gain, units)} −${elevationValue(loss, units)}`;
 }
-
-/** One label style for every figure: "Distance · km", "Pace · min/km", or just "Moving". */
-
-/** The unit pace is read in, for labels: "min/km". */
-export const paceLabel = (units: Units) => (units === 'metric' ? 'min/km' : 'min/mi');
 
 /** Monday 00:00 of the week `t` falls in, local time. */
 export function weekStart(t = Date.now()): number {

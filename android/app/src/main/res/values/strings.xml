@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">Footprint</string>
     <string name="title_activity_main" translatable="false">Footprint</string>
-    <string name="package_name" translatable="false">io.github.notmehul.footprint</string>
-    <string name="custom_url_scheme" translatable="false">io.github.notmehul.footprint</string>
     <string name="channel_recording">Recording</string>
     <string name="channel_recording_description">The activity being recorded, with Pause and Finish.</string>
     <string name="channel_guide">Route alerts</string>

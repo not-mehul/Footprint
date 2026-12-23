@@ -132,7 +132,7 @@ const MAX_ROUTE_TILES = 400;
  * fetched, when online and allowed to keep them). Null when none of its
  * tiles are to hand.
  */
-export async function routeNetwork(coords: readonly Coord[], signal?: AbortSignal): Promise<Graph | null> {
+async function routeNetwork(coords: readonly Coord[], signal?: AbortSignal): Promise<Graph | null> {
   const lines = await routeWays(coords, signal);
   return lines ? buildGraph(lines) : null;
 }

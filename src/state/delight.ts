@@ -10,13 +10,13 @@ import { formatDistance, formatDuration } from '../domain/units';
 import { app } from './app.svelte';
 import { ui } from './ui.svelte';
 
-export const EGGS = ['konami', 'title', 'yeti', 'trail'] as const;
+const EGGS = ['konami', 'title', 'yeti', 'trail'] as const;
 export type Egg = (typeof EGGS)[number];
 
 const eggs = createEggs('footprint', EGGS);
 
 /** Leaves, stones and summits, in the warm accents. */
-export const TRAIL: CelebrateOptions = {
+const TRAIL: CelebrateOptions = {
   shapes: ['triangle', 'cookie-6', 'soft-burst', 'gem', 'flower'],
   colours: ['--accent-bright', '--accent-amber', '--accent-sage', '--scale-2'],
 };

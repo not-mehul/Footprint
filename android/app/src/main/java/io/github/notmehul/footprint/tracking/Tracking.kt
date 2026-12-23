@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 object Tracking {
     interface Listener {
         fun onPoints(sessionId: String, points: List<PointStore.Point>)
-        fun onState(state: TrackingState, barometer: Boolean, reason: String?)
+        fun onState(state: TrackingState, reason: String?)
     }
 
     /** The plugin, while the page is alive. */
@@ -38,7 +38,7 @@ object Tracking {
             n
         }
         if (apply) TrackingService.apply(context, next)
-        listener?.onState(next, hasBarometer(context), reason)
+        listener?.onState(next, reason)
         return next
     }
 

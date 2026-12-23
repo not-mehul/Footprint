@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
-  <!-- Master icon. #backdrop and #frame are the tile shared by the Dusk & Dawn
-       apps; #mark is Footprint's: two steps on a dotted trail that climbs
-       away to the top right. The adaptive icon (android/…/drawable) uses
-       #mark alone over the backdrop colour. -->
+  <!-- Master icon. `npm run icons` renders every launcher asset from this file.
+       #backdrop and #frame are the tile shared by the Dusk & Dawn apps; #mark is
+       Footprint's loop: a trail as it looks on the map, walked in amber as far
+       as the gold dot (you, now) and faint for the way still to go, around two
+       steps. The adaptive icon uses #mark alone over
+       drawable/ic_launcher_background.xml, and the themed icon the same shapes
+       in white, the way still to go faint and the dot left out. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#1A1612"/>
@@ -11,15 +14,13 @@
   </defs>
   <rect id="backdrop" width="108" height="108" rx="20.25" fill="url(#bg)"/>
   <path id="frame" d="M14,27 V18 A4,4 0 0 1 18,14 H27 M94,81 V90 A4,4 0 0 1 90,94 H81" fill="none" stroke="#D4A574" stroke-opacity="0.7" stroke-width="2.4" stroke-linecap="round"/>
+  <g transform="translate(54 53) scale(1.2) translate(-54 -54)">
   <g id="mark">
-    <path d="M26,84 C40,78 44,64 58,58 S78,40 84,26" fill="none" stroke="#D4A574" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 7"/>
-    <g transform="translate(42 66) rotate(-28)" fill="#F5ECD9">
-      <ellipse cx="0" cy="3" rx="6.4" ry="10"/>
-      <ellipse cx="0" cy="-13" rx="4.6" ry="4.4"/>
-    </g>
-    <g transform="translate(64 44) rotate(-28)" fill="#FCD34D">
-      <ellipse cx="0" cy="3" rx="6.4" ry="10"/>
-      <ellipse cx="0" cy="-13" rx="4.6" ry="4.4"/>
-    </g>
+    <path d="M38,74 C28,66 28,50 36,40 C44,30 60,26 70,34 C79,41 80,54 72,62 C66,68 66,76 58,79 C50,82 44,79 38,74 Z" fill="none" stroke="#3A332C" stroke-width="5.6" stroke-linejoin="round" data-track=""/>
+    <path d="M38,74 C28,66 28,50 36,40 C44,30 60,26 70,34" fill="none" stroke="#D4A574" stroke-width="5.6" stroke-linecap="round"/>
+    <circle cx="70" cy="34" r="4.6" fill="#FCD34D" data-dot=""/>
+    <path d="M0,-11 C5.2,-11 6.4,-5 5.6,0 C4.9,4.2 3.6,6.2 3.6,8.6 L-3.6,8.6 C-3.6,6 -5.6,3.6 -5.6,-1 C-5.6,-6.4 -4.2,-11 0,-11 Z M-3.6,11.6 H3.6 V13.2 A3.6,3.6 0 0 1 -3.6,13.2 Z" fill="#F5ECD9" transform="translate(48.5 60.5) rotate(-14) scale(0.84)"/>
+    <path d="M0,-11 C5.2,-11 6.4,-5 5.6,0 C4.9,4.2 3.6,6.2 3.6,8.6 L-3.6,8.6 C-3.6,6 -5.6,3.6 -5.6,-1 C-5.6,-6.4 -4.2,-11 0,-11 Z M-3.6,11.6 H3.6 V13.2 A3.6,3.6 0 0 1 -3.6,13.2 Z" fill="#F5ECD9" transform="translate(60 49) rotate(14) scale(0.84)"/>
+  </g>
   </g>
 </svg>

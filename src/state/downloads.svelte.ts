@@ -17,9 +17,9 @@ import { cheer } from './delight';
 import { ui } from './ui.svelte';
 
 /** Zooms kept for an area: overview to street level. */
-export const AREA_MIN_ZOOM = 8;
+const AREA_MIN_ZOOM = 8;
 /** Either side of a route's line. */
-export const CORRIDOR_M = 1500;
+const CORRIDOR_M = 1500;
 /** Terrain tiles are a quarter the count, and contours and climb need them. */
 const DEM_MIN_ZOOM = 8;
 /** Latin, Latin extended and punctuation: enough for most trail names. */
@@ -27,7 +27,7 @@ const GLYPH_RANGES = ['0-255', '256-511', '512-767', '7680-7935', '8192-8447'];
 const PARALLEL = 6;
 
 /** Every path an area needs, map tiles then terrain then fonts. */
-export function areaPaths(bounds: Bounds, maxZoom = VECTOR_MAX_ZOOM, satellite = false): string[] {
+function areaPaths(bounds: Bounds, maxZoom = VECTOR_MAX_ZOOM, satellite = false): string[] {
   const paths: string[] = [];
   for (const t of tilesInBounds(bounds, AREA_MIN_ZOOM, maxZoom)) paths.push(`omt/${t.z}/${t.x}/${t.y}`);
   for (const t of tilesInBounds(bounds, DEM_MIN_ZOOM, Math.min(DEM_MAX_ZOOM, maxZoom))) paths.push(`dem/${t.z}/${t.x}/${t.y}`);
@@ -51,7 +51,7 @@ export function estimateArea(bounds: Bounds, satellite = false): { tiles: number
   return { tiles, bytes: tiles * ESTIMATED_TILE_BYTES };
 }
 
-export interface DownloadJob {
+interface DownloadJob {
   regionId: string;
   done: number;
   total: number;

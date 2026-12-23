@@ -17,9 +17,9 @@ export const MAX_ACCURACY_M = 35;
 /** A gap longer than this between two fixes is not counted as moving. */
 const MAX_MOVING_GAP_MS = 60_000;
 /** Speed under which an interval counts as stopped. */
-export const MOVING_SPEED: Record<ActivityType, number> = { run: 1.0, hike: 0.35 };
+const MOVING_SPEED: Record<ActivityType, number> = { run: 1.0, hike: 0.35 };
 /** Climb that has to build up before it counts (hysteresis), per altitude source. */
-export const CLIMB_THRESHOLD = { barometric: 1.5, gps: 5 };
+const CLIMB_THRESHOLD = { barometric: 1.5, gps: 5 };
 /** The current pace looks back over this much time. */
 const PACE_WINDOW_MS = 30_000;
 /** Grade looks back over this much horizontal distance. */
@@ -153,7 +153,7 @@ export class ClimbCounter {
   }
 }
 
-export const climbThreshold = (barometric: boolean) => (barometric ? CLIMB_THRESHOLD.barometric : CLIMB_THRESHOLD.gps);
+const climbThreshold = (barometric: boolean) => (barometric ? CLIMB_THRESHOLD.barometric : CLIMB_THRESHOLD.gps);
 
 /**
  * Accumulates an activity's statistics as points arrive, in time order.
@@ -414,7 +414,7 @@ export function lineClimb(elevations: readonly (number | null | undefined)[], ba
 /** Walking pace on the flat in Naismith's rule: 5 km/h. */
 const NAISMITH_MPS = 5000 / 3600;
 /** A runner's pace before there are runs to learn from: 6:00 per km. */
-export const DEFAULT_RUN_MPS = 1000 / 360;
+const DEFAULT_RUN_MPS = 1000 / 360;
 
 /**
  * How long a route should take. A hike follows Naismith's rule: an hour

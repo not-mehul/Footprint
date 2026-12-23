@@ -45,9 +45,6 @@ export function setCachePolicy(next: Partial<CachePolicy>): void {
   Object.assign(policy, next);
 }
 
-/** What the last few requests did, for "Offline: drawing from 12 MB kept on the phone". */
-export const cacheStats = { hits: 0, fetched: 0, missing: 0 };
-
 let tileTemplate: Promise<string | null> | null = null;
 
 /** OpenFreeMap's tiles move to a new dated path with each planet build; the TileJSON says where. */
@@ -93,7 +90,7 @@ async function store(key: string, data: ArrayBuffer, regions: string[]): Promise
 }
 
 /** The cache key and upstream URL of a resource path ("omt/14/8529/5765"). */
-export async function upstream(path: string): Promise<{ key: string; url: string | null } | null> {
+async function upstream(path: string): Promise<{ key: string; url: string | null } | null> {
   const [kind, ...rest] = path.split('/');
   if (kind === 'omt' && rest.length === 3) {
     const t = await vectorTemplate();
@@ -124,23 +121,15 @@ export async function getResource(path: string, opts: { signal?: AbortSignal; re
   if (!src) return null;
   const kept = opts.refresh ? undefined : await tileDb().tiles.get(src.key);
   if (kept) {
-    cacheStats.hits++;
     if (opts.regions?.length && !opts.regions.every((r) => kept.regions.includes(r))) await store(src.key, kept.data, opts.regions);
     return kept.data;
   }
-  if (!src.url) {
-    cacheStats.missing++;
-    return null;
-  }
+  if (!src.url) return null;
   const data = await fetchNetwork(src.url, opts.signal).catch((err: unknown) => {
     if ((err as Error)?.name === 'AbortError') throw err;
     return null;
   });
-  if (!data) {
-    cacheStats.missing++;
-    return null;
-  }
-  cacheStats.fetched++;
+  if (!data) return null;
   if (opts.keep || policy.autoCache || opts.regions?.length) await store(src.key, data, opts.regions ?? []).catch(() => undefined);
   return data;
 }

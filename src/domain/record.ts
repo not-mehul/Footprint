@@ -10,8 +10,8 @@ import type { ActivityType, Coord, Session, TrackPoint } from './model';
 import { MAX_ACCURACY_M } from './stats';
 
 /** The distances a run's best efforts are kept for, in metres. */
-export const BEST_DISTANCES = [5000, 10000] as const;
-export type BestDistance = (typeof BEST_DISTANCES)[number];
+const BEST_DISTANCES = [5000, 10000] as const;
+type BestDistance = (typeof BEST_DISTANCES)[number];
 export type Bests = Partial<Record<`${BestDistance}`, number>>;
 
 /**
@@ -60,7 +60,7 @@ export interface Totals {
   climb: number;
 }
 
-export const inYear = (s: { startTime: number }, year: number) => new Date(s.startTime).getFullYear() === year;
+const inYear = (s: { startTime: number }, year: number) => new Date(s.startTime).getFullYear() === year;
 
 export function totals(sessions: readonly Session[], type: TypeFilter = 'all', year: number | null = null): Totals {
   const out: Totals = { count: 0, distance: 0, movingMs: 0, climb: 0 };

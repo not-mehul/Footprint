@@ -11,7 +11,7 @@ export type Tab = 'map' | 'activities' | 'routes' | 'maps';
 export const TABS: readonly Tab[] = ['map', 'activities', 'routes', 'maps'];
 
 /** A screen opened over the sections, a level deeper (style.md §11.2). */
-export type Screen =
+type Screen =
   | { kind: 'settings' }
   | { kind: 'live' }
   | { kind: 'activity'; id: string; fresh?: boolean }
@@ -23,16 +23,16 @@ export type Screen =
   | { kind: 'record' }
   | { kind: 'cut'; id: string; mode: 'trim' | 'split' };
 
-export type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
+type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
 
-export interface ToastAction {
+interface ToastAction {
   label: string;
   run: () => void;
   /** Called when the toast goes away without the action being taken. */
   dismissed?: () => void;
 }
 
-export interface Toast {
+interface Toast {
   message: string;
   kind: ToastKind;
   key: number;
@@ -42,7 +42,7 @@ export interface Toast {
   visit: number;
 }
 
-export interface ConfirmRequest {
+interface ConfirmRequest {
   title: string;
   message: string;
   action: string;
@@ -50,8 +50,8 @@ export interface ConfirmRequest {
   resolve: (ok: boolean) => void;
 }
 
-export const TOAST_MS = 4000;
-export const TOAST_ACTION_MS = 6000;
+const TOAST_MS = 4000;
+const TOAST_ACTION_MS = 6000;
 const TOAST_EXIT_MS = 160;
 
 class UiState {

@@ -7,13 +7,8 @@
 
 import type { Coord } from './model';
 
-export const EARTH_RADIUS_M = 6_371_008.8;
+const EARTH_RADIUS_M = 6_371_008.8;
 const RAD = Math.PI / 180;
-
-export interface LatLon {
-  latitude: number;
-  longitude: number;
-}
 
 /** Great-circle distance in metres (haversine). */
 export function distance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -23,7 +18,7 @@ export function distance(lat1: number, lon1: number, lat2: number, lon2: number)
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-export const coordDistance = (a: Coord, b: Coord): number => distance(a[1], a[0], b[1], b[0]);
+const coordDistance = (a: Coord, b: Coord): number => distance(a[1], a[0], b[1], b[0]);
 
 /** Initial bearing from the first point to the second, 0–360° clockwise from north. */
 export function bearing(lat1: number, lon1: number, lat2: number, lon2: number): number {

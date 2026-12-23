@@ -10,7 +10,7 @@ import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { MapPack, MapRegion, Photo, PlannedRoute, RouteList, Session, TrackPoint, Waypoint } from '../domain/model';
 import type { Settings } from '../domain/settings';
 
-export interface SettingsRow {
+interface SettingsRow {
   id: 'settings';
   value: Settings;
 }

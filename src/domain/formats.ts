@@ -19,7 +19,7 @@ export interface ImportedLine {
   times: (number | null)[];
 }
 
-export interface ImportedWaypoint {
+interface ImportedWaypoint {
   name: string;
   note: string;
   category: WaypointCategory;
@@ -38,7 +38,7 @@ export interface ImportResult {
 export class ImportError extends Error {}
 
 /** Files bigger than this are refused before parsing. */
-export const MAX_IMPORT_BYTES = 40 * 1024 * 1024;
+const MAX_IMPORT_BYTES = 40 * 1024 * 1024;
 /** Points past this are dropped (a week of 1 Hz recording). */
 const MAX_POINTS = 600_000;
 
@@ -112,7 +112,7 @@ function gpxPoint(el: XmlElement): { coord: Coord; time: number | null } | null 
   return { coord: ele === null ? [lon!, lat!] : [lon!, lat!, ele], time: time(kidText(el, 'time')) };
 }
 
-export function parseGpx(text: string, fallbackName: string): ImportResult {
+function parseGpx(text: string, fallbackName: string): ImportResult {
   const doc = parseXml(text);
   const gpx = descendants(doc, 'gpx')[0];
   if (!gpx) throw new ImportError('unknown-format');
@@ -169,7 +169,7 @@ function kmlCoordinates(s: string): Coord[] {
   return out;
 }
 
-export function parseKml(text: string, fallbackName: string): ImportResult {
+function parseKml(text: string, fallbackName: string): ImportResult {
   const doc = parseXml(text);
   const kml = descendants(doc, 'kml')[0] ?? doc;
   const lines: ImportedLine[] = [];
@@ -226,7 +226,7 @@ function geoCoord(c: Json): Coord | null {
   return typeof ele === 'number' && Number.isFinite(ele) ? [lon as number, lat as number, ele] : [lon as number, lat as number];
 }
 
-export function parseGeoJson(text: string, fallbackName: string): ImportResult {
+function parseGeoJson(text: string, fallbackName: string): ImportResult {
   let data: Json;
   try {
     data = JSON.parse(text);
